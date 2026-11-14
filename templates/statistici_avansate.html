@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Statistici avansate</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/profesor'},
+                {'name': 'Statistici avansate'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="statistici-avansate-container">
+        <div class="welcome-section">
+            <h1>📊 Statistici avansate</h1>
+            <p>Analize detaliate pentru toate testele tale</p>
+        </div>
+
+        <!-- Selector test -->
+        <div class="test-selector">
+            <label for="testSelect">Selectează testul:</label>
+            <select id="testSelect" onchange="incarcaDateTest()">
+                <option value="all">📈 Toate testele (global)</option>
+                {% for test_id, test in teste.items() %}
+                <option value="{{ test_id }}">📚 {{ test.disciplina }} ({{ test.grupa }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Container grafice -->
+        <div class="charts-container">
+            <!-- Grafic 1: Rata corectitudine pe bilete -->
+            <div class="chart-card">
+                <h3>🎫 Rata corectitudine pe bilete</h3>
+                <p class="chart-description">Procentul de răspunsuri corecte pentru fiecare bilet</p>
+                <canvas id="bileteChart" width="400" height="300"></canvas>
+            </div>
+
+            <!-- Grafic 2: Performanța generală a testului -->
+            <div class="chart-card">
+                <h3>📊 Performanța generală</h3>
+                <p class="chart-description">Procentul de corectitudine general pentru testul selectat</p>
+                <div class="performance-gauge">
+                    <div class="gauge-container">
+                        <div class="gauge-value" id="performanceValue">0%</div>
+                        <div class="gauge-bar">
+                            <div class="gauge-fill" id="performanceFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafic 3: Distribuția notelor -->
+            <div class="chart-card">
+                <h3>📝 Distribuția notelor</h3>
+                <p class="chart-description">Câte răspunsuri au primit fiecare notă</p>
+                <canvas id="noteChart" width="400" height="300"></canvas>
+            </div>
+
+            <!-- Grafic 4: Evoluția în timp -->
+            <div class="chart-card">
+                <h3>📈 Evoluția notelor în timp</h3>
+                <p class="chart-description">Media notelor pe parcursul desfășurării testului</p>
+                <canvas id="timpChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Buton înapoi -->
+        <div class="back-button-container">
+            <button class="secondary-btn" onclick="location.href='/profesor'">
+                ← Înapoi la dashboard
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // Date pentru grafice
+        let testeDate = {{ teste|tojson }};
+        let currentTestId = 'all';
+
+        function incarcaDateTest() {
+            currentTestId = document.getElementById('testSelect').value;
+            
+            // Reîncarcă toate graficele
+            incarcaBileteChart();
+            incarcaPerformanceGauge();
+            incarcaNoteChart();
+            incarcaTimpChart();
+        }
+
+        function incarcaBileteChart() {
+            let bileteDate = [];
+            let bileteNume = [];
+            
+            if (currentTestId === 'all') {
+                // Toate testele - agregăm pe bilete
+                for (let testId in testeDate) {
+                    let test = testeDate[testId];
+                    if (test.bilete) {
+                        for (let i = 0; i < test.bilete.length; i++) {
+                            let bilet = test.bilete[i];
+                            bileteNume.push(`${test.disciplina} - ${bilet.titlu}`);
+                            
+                            // Calculează procentul corectitudine pentru acest bilet
+                            let totalRaspunsuri = 0;
+                            let totalCorect = 0;
+                            
+                            if (test.raspunsuri) {
+                                for (let raspuns of test.raspunsuri) {
+                                    if (raspuns.bilet_id === bilet.id && raspuns.nota) {
+                                        totalRaspunsuri++;
+                                        if (raspuns.nota >= 5) totalCorect++;
+                                    }
+                                }
+                            }
+                            
+                            let procent = totalRaspunsuri > 0 ? (totalCorect / totalRaspunsuri * 100) : 0;
+                            bileteDate.push(procent);
+                        }
+                    }
+                }
+            } else {
+                // Un singur test
+                let test = testeDate[currentTestId];
+                if (test && test.bilete) {
+                    for (let i = 0; i < test.bilete.length; i++) {
+                        let bilet = test.bilete[i];
+                        bileteNume.push(bilet.titlu);
+                        
+                        let totalRaspunsuri = 0;
+                        let totalCorect = 0;
+                        
+                        if (test.raspunsuri) {
+                            for (let raspuns of test.raspunsuri) {
+                                if (raspuns.bilet_id === bilet.id && raspuns.nota) {
+                                    totalRaspunsuri++;
+                                    if (raspuns.nota >= 5) totalCorect++;
+                                }
+                            }
+                        }
+                        
+                        let procent = totalRaspunsuri > 0 ? (totalCorect / totalRaspunsuri * 100) : 0;
+                        bileteDate.push(procent);
+                    }
+                }
+            }
+            
+            // Desenează graficul
+            const ctx = document.getElementById('bileteChart').getContext('2d');
+            if (window.bileteChartInstance) window.bileteChartInstance.destroy();
+            
+            window.bileteChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: bileteNume,
+                    datasets: [{
+                        label: 'Răspunsuri corecte (%)',
+                        data: bileteDate,
+                        backgroundColor: 'rgba(217, 179, 130, 0.7)',
+                        borderColor: '#d9b382',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: { display: true, text: 'Procent corectitudine (%)' }
+                        },
+                        x: {
+                            title: { display: true, text: 'Bilete' },
+                            ticks: { autoSkip: true, maxRotation: 45 }
+                        }
+                    },
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw.toFixed(1)}%` } }
+                    }
+                }
+            });
+        }
+
+        function incarcaPerformanceGauge() {
+            let totalRaspunsuri = 0;
+            let totalCorecte = 0;
+            
+            if (currentTestId === 'all') {
+                for (let testId in testeDate) {
+                    let test = testeDate[testId];
+                    if (test.raspunsuri) {
+                        for (let raspuns of test.raspunsuri) {
+                            if (raspuns.nota) {
+                                totalRaspunsuri++;
+                                if (raspuns.nota >= 5) totalCorecte++;
+                            }
+                        }
+                    }
+                }
+            } else {
+                let test = testeDate[currentTestId];
+                if (test && test.raspunsuri) {
+                    for (let raspuns of test.raspunsuri) {
+                        if (raspuns.nota) {
+                            totalRaspunsuri++;
+                            if (raspuns.nota >= 5) totalCorecte++;
+                        }
+                    }
+                }
+            }
+            
+            let procent = totalRaspunsuri > 0 ? (totalCorecte / totalRaspunsuri * 100) : 0;
+            document.getElementById('performanceValue').textContent = `${procent.toFixed(1)}%`;
+            document.getElementById('performanceFill').style.width = `${procent}%`;
+        }
+
+        function incarcaNoteChart() {
+            let noteDistributie = {1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0, 10:0};
+            
+            if (currentTestId === 'all') {
+                for (let testId in testeDate) {
+                    let test = testeDate[testId];
+                    if (test.raspunsuri) {
+                        for (let raspuns of test.raspunsuri) {
+                            if (raspuns.nota) {
+                                let notaRotunjita = Math.round(raspuns.nota);
+                                if (noteDistributie[notaRotunjita] !== undefined) {
+                                    noteDistributie[notaRotunjita]++;
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                let test = testeDate[currentTestId];
+                if (test && test.raspunsuri) {
+                    for (let raspuns of test.raspunsuri) {
+                        if (raspuns.nota) {
+                            let notaRotunjita = Math.round(raspuns.nota);
+                            if (noteDistributie[notaRotunjita] !== undefined) {
+                                noteDistributie[notaRotunjita]++;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            const ctx = document.getElementById('noteChart').getContext('2d');
+            if (window.noteChartInstance) window.noteChartInstance.destroy();
+            
+            window.noteChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Nota 1', 'Nota 2', 'Nota 3', 'Nota 4', 'Nota 5', 'Nota 6', 'Nota 7', 'Nota 8', 'Nota 9', 'Nota 10'],
+                    datasets: [{
+                        label: 'Număr răspunsuri',
+                        data: Object.values(noteDistributie),
+                        backgroundColor: (ctx) => {
+                            const valoare = ctx.raw;
+                            if (valoare >= 8) return 'rgba(46, 204, 113, 0.7)';
+                            if (valoare >= 5) return 'rgba(241, 196, 15, 0.7)';
+                            return 'rgba(231, 76, 60, 0.7)';
+                        },
+                        borderColor: '#8b5e3c',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Număr studenți' } },
+                        x: { title: { display: true, text: 'Note' } }
+                    }
+                }
+            });
+        }
+
+        function incarcaTimpChart() {
+            let dateNote = [];
+            
+            if (currentTestId === 'all') {
+                for (let testId in testeDate) {
+                    let test = testeDate[testId];
+                    if (test.raspunsuri) {
+                        for (let raspuns of test.raspunsuri) {
+                            if (raspuns.nota && raspuns.data_trimitere) {
+                                dateNote.push({ data: raspuns.data_trimitere, nota: raspuns.nota });
+                            }
+                        }
+                    }
+                }
+            } else {
+                let test = testeDate[currentTestId];
+                if (test && test.raspunsuri) {
+                    for (let raspuns of test.raspunsuri) {
+                        if (raspuns.nota && raspuns.data_trimitere) {
+                            dateNote.push({ data: raspuns.data_trimitere, nota: raspuns.nota });
+                        }
+                    }
+                }
+            }
+            
+            // Sortează după dată
+            dateNote.sort((a, b) => new Date(a.data) - new Date(b.data));
+            
+            let labels = dateNote.map(d => d.data.substring(5, 16));
+            let note = dateNote.map(d => d.nota);
+            
+            const ctx = document.getElementById('timpChart').getContext('2d');
+            if (window.timpChartInstance) window.timpChartInstance.destroy();
+            
+            window.timpChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Nota obținută',
+                        data: note,
+                        borderColor: '#d9b382',
+                        backgroundColor: 'rgba(217, 179, 130, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#c49a6c',
+                        pointBorderColor: '#fff',
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { min: 0, max: 10, title: { display: true, text: 'Nota' } },
+                        x: { title: { display: true, text: 'Data trimiterii' }, ticks: { autoSkip: true, maxRotation: 45 } }
+                    }
+                }
+            });
+        }
+
+        // Inițializare la încărcarea paginii
+        window.onload = function() {
+            incarcaDateTest();
+        };
+    </script>
+
+
+</body>
+</html>

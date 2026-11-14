@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Student</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/student'},
+                {'name': 'Panou Student'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="notifications">
+                <span class="notification-icon">🔔</span>
+                <span class="notification-badge">5</span>
+            </div>
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/stud.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <span class="dropdown-arrow">▼</span>
+                <div class="dropdown-menu">
+                    <a href="/profil">👤 Profilul meu</a>
+                    <a href="/setari">⚙️ Setări</a>
+                    <a href="/logout">🚪 Ieșire</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="student-dashboard">
+        <div class="welcome-section">
+            <h1>Bun venit înapoi, <span class="highlight">{{ nume.split()[0] }}</span>! 👋</h1>
+            <p>Aceasta este starea actuală a progresului tău academic</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📝</div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.teste_active }}</div>
+                    <div class="stat-label">Teste active</div>
+                </div>
+                <div class="stat-trend positive">
+                    +{{ stats.teste_noi }} noi
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.rata_promovare }}%</div>
+                    <div class="stat-label">Rata de promovare</div>
+                </div>
+                <div class="stat-trend positive">
+                    {{ stats.trend_promovare }}
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">🏆</div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.media_generala }}</div>
+                    <div class="stat-label">Media generală</div>
+                </div>
+                <div class="stat-trend neutral">
+                    {{ stats.media_luna_curenta }} l.c.
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.total_teste_completate }}</div>
+                    <div class="stat-label">Teste realizate</div>
+                </div>
+                <div class="stat-trend neutral">
+                    Luna curentă
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-cards-modern">
+        <div class="profile-card-modern">
+            <div class="card-icon-wrapper">
+                <img src="/static/Image/stud.png" alt="Profile" class="card-profile-img">
+            </div>
+            <div class="card-info">
+                <span class="card-label">Numele prenumele</span>
+                <span class="card-value">{{ nume }}</span>
+            </div>
+        </div>
+        
+        <div class="profile-card-modern">
+            <div class="card-icon-wrapper bg-role">
+                <span class="role-icon">👩‍🎓</span>
+            </div>
+            <div class="card-info">
+                <span class="card-label">Rolul</span>
+                <span class="card-value">Student</span>
+            </div>
+        </div>
+        
+        <div class="profile-card-modern">
+            <div class="card-icon-wrapper bg-email">
+                <span class="email-icon">✉️</span>
+            </div>
+            <div class="card-info">
+                <span class="card-label">E-mail</span>
+                <span class="card-value">{{ email }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <button class="create-test-button" onclick="location.href='/acceseaza-test-page'">
+            <span class="plus-icon">🔑</span> Accesează un test
+        </button>
+    </div>
+
+        <div class="student-menu">
+            <div class="menu-item" onclick="location.href='/testele-mele'">
+                <span class="menu-dot">📋</span> Testele trecute
+            </div>
+            <div class="menu-item" onclick="location.href='/rezultate'">
+                <span class="menu-dot">📊</span> Rezultatele mele
+            </div>
+            <div class="menu-item" onclick="location.href='/cursuri'">
+                <span class="menu-dot">📚</span> Cursurile mele
+            </div>
+            <div class="menu-item" onclick="location.href='/badge'">
+                <span class="menu-dot">🏆</span> Realizări
+            </div>
+        </div>
+
+        <!-- Teste recente -->
+        <h2 class="section-title">Teste recente</h2>
+        <div class="tests-list">
+            {% if teste and teste|length > 0 %}
+                {% for test in teste %}
+                <div class="test-card student-test">
+                    <div class="test-header">
+                        <h3>{{ test.disciplina }}</h3>
+                        {% if test.status == 'completat' %}
+                            <span class="test-status completed">Completat</span>
+                        {% elif test.status == 'in progres' %}
+                            <span class="test-status in-progress">În progres</span>
+                        {% else %}
+                            <span class="test-status pending">În așteptare</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="test-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Profesor:</span>
+                            <span class="detail-value">{{ test.profesor }}</span>
+                        </div>
+                        
+                        {% if test.status == 'completat' %}
+                        <div class="detail-item">
+                            <span class="detail-label">Nota:</span>
+                            <span class="detail-value grade">{{ test.nota }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Completat:</span>
+                            <span class="detail-value">{{ test.data_trimitere[:10] }}</span>
+                        </div>
+                        {% elif test.status == 'in progres' %}
+                        <div class="detail-item">
+                            <span class="detail-label">Progres:</span>
+                            <span class="detail-value">
+                                {{ test.progres }}%
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Început:</span>
+                            <span class="detail-value">{{ test.data_trimitere[:10] if test.data_trimitere else 'azi' }}</span>
+                        </div>
+                        {% else %}
+                        <div class="detail-item">
+                            <span class="detail-label">Termen limită:</span>
+                            <span class="detail-value">{{ test.termen_limita }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Durată:</span>
+                            <span class="detail-value">{{ test.timp_limita }} minute</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="test-footer">
+                        {% if test.status == 'completat' %}
+                            <button class="view-more-button" onclick="location.href='/detalii-test-student/{{ test.id }}'">
+                                Vezi detalii →
+                            </button>
+                        {% elif test.status == 'in progres' %}
+                            <button class="view-more-button" onclick="location.href='/continua-test/{{ test.id }}'">
+                                Continuă →
+                            </button>
+                        {% else %}
+                            <button class="view-more-button" onclick="location.href='/acceseaza-test?cod={{ test.cod_acces }}'">
+                                Începe testul →
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-tests">
+                    <p>📭 Nu ai încă niciun test.</p>
+                    <p>Introdu un cod de acces pentru a începe.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

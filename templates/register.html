@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Înregistrare</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="login-box">
+            <div class="logo-login">
+                <img src="/static/Image/logo.png" alt="AcademIQ">
+            </div>
+            
+            <h1>Creare cont nou</h1>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form action="/register" method="POST" class="login-form">
+                <div class="form-group">
+                    <label for="nume">Nume și prenume:</label>
+                    <input type="text" id="nume" name="nume" required 
+                           placeholder="Ex: Popescu Ion">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">E-mail:</label>
+                    <input type="email" id="email" name="email" required 
+                           placeholder="exemplu@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="parola">Parola:</label>
+                    <input type="password" id="parola" name="parola" required 
+                           placeholder="Minim 6 caractere" minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_parola">Confirmă parola:</label>
+                    <input type="password" id="confirm_parola" name="confirm_parola" required 
+                           placeholder="Reintroduceți parola">
+                </div>
+                
+                <div class="form-group">
+                    <label>Selectați rolul:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="rol" value="profesor" checked> 
+                            <span>👨‍🏫 Profesor</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="rol" value="student"> 
+                            <span>👩‍🎓 Student</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <button type="submit" class="login-submit-button">
+                    <span>📝</span> Creează cont
+                </button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <p>Ai deja cont? <a href="/login" style="color: #d9b382; font-weight: bold;">Autentifică-te</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

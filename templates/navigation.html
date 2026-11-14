@@ -1,0 +1,24 @@
+
+{% macro breadcrumb(items) %}
+<div class="breadcrumb-container">
+    <div class="breadcrumb">
+        <a href="/" class="breadcrumb-home">
+            <span class="home-icon">🏠</span>
+            <span>Acasă</span>
+        </a>
+        
+        {% for item in items %}
+        <span class="separator">›</span>
+        
+        {% if item.url %}
+            <a href="{{ item.url }}" class="breadcrumb-link {% if loop.last %}current{% endif %}">
+                {{ item.name }}
+            </a>
+        {% else %}
+            <span class="breadcrumb-current">{{ item.name }}</span>
+        {% endif %}
+        
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}

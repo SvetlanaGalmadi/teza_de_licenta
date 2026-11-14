@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test creat cu succes</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main style="max-width: 800px; margin: 50px auto; padding: 20px;">
+        <h1 style="color: #8b5e3c;">✅ Test creat cu succes!</h1>
+        
+        <div style="background: white; padding: 30px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+            <p><strong>Disciplina:</strong> {{ test.disciplina }}</p>
+            <p><strong>Grupa:</strong> {{ test.grupa }}</p>
+            <p><strong>Cod acces:</strong> <code style="background: #f0e0d0; padding: 5px 10px; border-radius: 5px;">{{ test.cod_acces }}</code></p>
+            <p><strong>Număr bilete:</strong> {{ test.bilete|length }}</p>
+            <p><strong>Timp limită:</strong> {{ test.timp_limita }} minute</p>
+            
+            <hr>
+            
+            <h3>📋 Bilete generate:</h3>
+            
+            {% for bilet in test.bilete %}
+            <div style="border: 1px solid #ecd9c5; padding: 15px; margin: 15px 0; border-radius: 10px; background: #fcf9f5;">
+                <h4 style="color: #8b5e3c; margin-top: 0;">{{ bilet.titlu }}</h4>
+                <p><strong>Cod bilet:</strong> {{ bilet.cod_acces }}</p>
+                
+                <!-- Întrebări -->
+                {% if bilet.intrebari and bilet.intrebari|length > 0 %}
+                <div style="margin: 10px 0;">
+                    <strong>📝 Întrebări ({{ bilet.intrebari|length }}):</strong>
+                    <ul>
+                        {% for intrebare in bilet.intrebari %}
+                        <li>{{ intrebare }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% else %}
+                <p style="color: red;">⚠️ Acest bilet nu are întrebări!</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            
+            <div style="margin-top: 30px; text-align: center;">
+                <a href="/profesor" class="create-test-button" style="text-decoration: none;">← Înapoi la dashboard</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

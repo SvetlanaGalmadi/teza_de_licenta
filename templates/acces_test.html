@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Accesează test</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/student'},
+                {'name': 'Accesează test', 'url': '/acceseaza-test-page'},
+                {'name': 'Introdu cod'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/stud.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="acces-test-container">
+        <div class="welcome-section">
+            <h1>Accesează un test</h1>
+            <p>Introdu codul de acces primit de la profesor</p>
+        </div>
+
+        <div class="acces-test-box">
+            <form action="/acceseaza-test" method="POST" class="acces-test-form">
+                <div class="form-group">
+                    <label for="cod_acces">Cod de acces:</label>
+                    <input type="text" id="cod_acces" name="cod_acces" required 
+                           placeholder="Ex: ABC12345" maxlength="8" 
+                           style="text-transform: uppercase; font-size: 1.5em; letter-spacing: 2px; text-align: center;">
+                </div>
+
+                <button type="submit" class="acces-test-button">
+                    <span class="icon">🔑</span> Accesează testul
+                </button>
+            </form>
+
+            <div class="acces-info">
+                <p>📌 Codul de acces este furnizat de profesor</p>
+                <p>⏱️ Testele au timp limită de completare</p>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Răspunsuri corecte</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span>{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main style="max-width: 1000px; margin: 50px auto; padding: 20px;">
+        <h1 style="color: #8b5e3c;">📚 Răspunsuri corecte</h1>
+        <p><strong>Test:</strong> {{ test.disciplina }} ({{ test.grupa }})</p>
+
+        {% for bilet in test.bilete %}
+        <div style="background: white; border-radius: 16px; padding: 20px; margin: 20px 0; border: 1px solid #ecd9c5;">
+            <h3 style="color: #8b5e3c;">{{ bilet.titlu }} (Cod: {{ bilet.cod_acces }})</h3>
+            
+            {% for intrebare in bilet.intrebari %}
+            <div style="border-left: 3px solid #d9b382; padding: 15px; margin: 15px 0; background: #fcf9f5;">
+                <strong>❓ Întrebarea {{ loop.index }}:</strong>
+                <p>{{ intrebare }}</p>
+                
+                <div style="margin-top: 10px; padding: 10px; background: #e8f8f5; border-radius: 8px;">
+                    <strong>✅ Răspuns corect:</strong>
+                    <p>
+                    {% if bilet.raspunsuri_corecte and bilet.raspunsuri_corecte|length >= loop.index %}
+                        {{ bilet.raspunsuri_corecte[loop.index0] }}
+                    {% else %}
+                        Răspunsul corect se bazează pe conținutul documentului încărcat de profesor. 
+                        Consultați materialul sursă pentru răspunsul complet.
+                    {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+<div style="text-align: center; margin-top: 30px;">
+    <a href="/detalii-test/{{ test_id }}" class="secondary-btn">← Înapoi la detalii test</a>
+</div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+    <head> 
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AcademIQ - Autentificare</title>
+        <link rel="stylesheet" href="/static/style.css">
+    </head>
+    <body class="login-body">
+        <div class="login-container">
+            <div class="login-box">
+                <div class="logo-login">
+                    <img src="/static/Image/logo.png" alt="logo">
+                </div>
+                <h1>Autentificare</h1>
+
+                <form action="/login" method="POST" class="login-form">
+                    <div class="form-group">
+                        <label for="email">E-mail</label>
+                        <input type="email" id="email" name="email" required placeholder="Introduceți E-mail">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="parola">Parola</label>
+                        <input type="password" id="parola" name="parola" required placeholder="Introduceți parola">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Selectați rolul:</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="rol" value="profesor" checked>
+                                <span>👨‍🏫 Profesor</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="rol" value="student">
+                                <span>👩‍🎓 Student</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="login-submit-button">Autentificare</button>
+
+                </form>
+
+                <div style="text-align: center; margin-top: 20px;">
+                 <p>Nu ai cont? <a href="/register" style="color: #d9b382; font-weight: bold;">Înregistrează-te</a></p>
+                </div>
+                
+                {%if error%}
+                <div class="error-message">
+                    {{error}}
+                </div>
+                {%endif%}
+            </div>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Detalii test</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/profesor'},
+                {'name': 'Teste', 'url': '/profesor'},
+                {'name': test.disciplina}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="detalii-test-container">
+        <div class="test-info-header">
+            <h1>{{ test.disciplina }}</h1>
+            <div class="header-actions">
+                <span class="test-status-badge">Activ</span>
+                <button class="view-corecte-btn" onclick="location.href='/raspunsuri-corecte/{{ test_id }}'">
+                    📚 Răspunsuri corecte
+                </button>
+                <button class="delete-test-header-btn" onclick="confirmStergere('{{ test_id }}', '{{ test.disciplina }}')">
+                    <span class="delete-icon">🗑️</span> Șterge test
+                </button>
+            </div>
+        </div>
+
+        <div class="test-info-cards">
+            <div class="info-card">
+                <div class="info-icon">📅</div>
+                <div class="info-content">
+                    <span class="info-label">Data creării</span>
+                    <span class="info-value">{{ test.data_creare }}</span>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-icon">👥</div>
+                <div class="info-content">
+                    <span class="info-label">Grupa</span>
+                    <span class="info-value">{{ test.grupa }}</span>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-icon">🔑</div>
+                <div class="info-content">
+                    <span class="info-label">Cod acces</span>
+                    <span class="info-value cod-acces">{{ test.cod_acces }}</span>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-icon">⏱️</div>
+                <div class="info-content">
+                    <span class="info-label">Timp limită</span>
+                    <span class="info-value">{{ test.timp_limita }} minute</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="date-test">
+            <div class="date-box">
+                <span class="date-label">📆 Deschis:</span>
+                <span class="date-value">{{ test.data_deschidere.replace('T', ' ') }}</span>
+            </div>
+            <div class="date-box">
+                <span class="date-label">🔒 Închis:</span>
+                <span class="date-value">{{ test.data_inchidere.replace('T', ' ') }}</span>
+            </div>
+        </div>
+
+        <div class="statistici-generale">
+            <h2>📊 Statistici generale</h2>
+            <div class="stats-grid">
+                <div class="stat-card-small">
+                    <div class="stat-value">{{ test.bilete|length }}</div>
+                    <div class="stat-label">Total bilete</div>
+                </div>
+                <div class="stat-card-small">
+                    <div class="stat-value">{{ statistici.total_studenti_accesat }}</div>
+                    <div class="stat-label">Studenți accesat</div>
+                </div>
+                <div class="stat-card-small">
+                    <div class="stat-value">{{ statistici.total_trimise }}</div>
+                    <div class="stat-label">Răspunsuri trimise</div>
+                </div>
+                <div class="stat-card-small">
+                    <div class="stat-value">{{ statistici.medie }}</div>
+                    <div class="stat-label">Media notelor</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="raspunsuri-section">
+            <h2>📝 Răspunsurile studenților</h2>
+            
+            {% if raspunsuri_lista %}
+            <table class="raspunsuri-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Email</th>
+                        <th>Bilet</th>
+                        <th>Data trimitere</th>
+                        <th>Nota</th>
+                        <th>Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for raspuns in raspunsuri_lista %}
+                    <tr>
+                        <td>{{ raspuns.nume_student }}</td>
+                        <td>{{ raspuns.email_student }}</td>
+                        <td>{{ raspuns.bilet_titlu }}</td>
+                        <td>{{ raspuns.data_trimitere }}</td>
+                        <td>
+                            {% if raspuns.nota is not none %}
+                                <span class="nota-badge">{{ raspuns.nota }}</span>
+                                {% if raspuns.corectat_automat %}
+                                <span style="font-size: 0.8em; display: block;">(corectat AI)</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="nota-badge pending">Necorectat</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="action-btn" onclick="location.href='/corecteaza-raspuns/{{ raspuns.id }}'">
+                                Corectează
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="no-data">
+                <p>📭 Nu există încă răspunsuri pentru acest test.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="bilete-section">
+    <h2>🎫 Bilete generate</h2>
+    <div class="bilete-grid">
+        {% for bilet in test.bilete %}
+        <div class="bilet-card">
+            <div class="bilet-header">
+                <h3>{{ bilet.titlu }}</h3>
+                <span class="bilet-cod">Cod: {{ bilet.cod_acces }}</span>
+            </div>
+            <div class="bilet-intrebari">
+                {% if bilet.intrebari and bilet.intrebari|length > 0 %}
+                <strong>📝 Întrebări:</strong>
+                <ol>
+                    {% for intrebare in bilet.intrebari %}
+                    <li>{{ intrebare }}</li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p style="color: red;">⚠️ Nu există întrebări pentru acest bilet!</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+</div>
+
+        <div class="document-actions">
+            <button class="view-document-btn" onclick="location.href='/vezi-document/{{ test_id }}'">
+                📄 Salvarea documentului sursă
+            </button>
+            <button class="export-pdf-btn" onclick="location.href='/exporta-bilete-pdf/{{ test_id }}'">
+                📑 Imprimarea biletelor generate
+            </button>
+            <button class="export-raspunsuri-btn" onclick="location.href='/exporta-raspunsuri-pdf/{{ test_id }}'">
+                📊 Imprimarea răspunsurilor 
+            </button>
+        </div>
+    </main>
+
+    <!-- Modal confirmare ștergere -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3>🗑️ Șterge testul</h3>
+            <p>Ești sigur că vrei să ștergi testul <span id="numeTest"></span>?</p>
+            <p class="warning">Această acțiune este ireversibilă! Toate răspunsurile vor fi pierdute.</p>
+            
+            <form id="deleteForm" method="POST" action="">
+                <div class="modal-actions">
+                    <button type="button" class="cancel-btn" onclick="inchideModal()">Anulează</button>
+                    <button type="submit" class="confirm-delete-btn">Șterge</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function confirmStergere(testId, numeTest) {
+        document.getElementById('numeTest').textContent = numeTest;
+        document.getElementById('deleteForm').action = '/sterge-test/' + testId;
+        document.getElementById('deleteModal').style.display = 'block';
+    }
+
+    function inchideModal() {
+        document.getElementById('deleteModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('deleteModal')) {
+            inchideModal();
+        }
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+{
+    "test_20260414_133136": {
+        "disciplina": "Calculatoare",
+        "data_deschidere": "2026-03-23T02:00",
+        "data_inchidere": "2026-04-20T13:00",
+        "grupa": "C-313",
+        "cod_acces": "43Q54JIO",
+        "timp_limita": 60,
+        "profesor": "prof@test.com",
+        "profesor_nume": "Svetlana Galmadi",
+        "bilete": [
+            {
+                "id": "ticket_1",
+                "titlu": "Biletul 1",
+                "intrebari": [
+                    "Memoria RAM (Random Access Memory) – memorie volatilă, utilizată pentru stocarea temporară a datelor necesare procesării rapide?",
+                    "Evoluția lor, de la primele mașini de calcul mecanice până la supercalculatoarele actuale, reflectă progresul tehnologic și nevoia permanentă a omului?",
+                    "al, oferind un echilibru între performanță și cost?"
+                ],
+                "cod_acces": "6H92GH"
+            },
+            {
+                "id": "ticket_2",
+                "titlu": "Biletul 2",
+                "intrebari": [
+                    "tice, modelare moleculară sau explorarea spațiului?",
+                    "Concluzie Calculatoarele nu sunt doar instrumente tehnice, ci adevărate extensii ale capacității umane de a gândi, organiza și crea?",
+                    "Ele nu mai sunt percepute doar ca instrumente de calcul numeric, ci ca sisteme complexe de procesare a informației, indispensabile în aproape toate domeniile de activitate?"
+                ],
+                "cod_acces": "GEJ0P6"
+            },
+            {
+                "id": "ticket_3",
+                "titlu": "Biletul 3",
+                "intrebari": [
+                    "Hardware-ul reprezintă partea fizică: Unitatea centrală de procesare (CPU) – considerată „creierul” sistemului, responsabilă cu interpretarea și executarea instrucțiunilor?",
+                    "Supercalculatoare – utilizate în cercetarea științifică, capabile să efectueze miliarde de operații pe secundă, fiind indispensabile în simulări clima?",
+                    "Aceste direcții promit să depășească limitele actuale ale procesării informației, deschizând posibilități pentru descoperiri științifice și tehnologice fără precedent?"
+                ],
+                "cod_acces": "7D8LNO"
+            }
+        ],
+        "fisier_sursa": "20260414_133125_Calculatoarele.docx",
+        "data_creare": "2026-04-14 13:31:36",
+        "raspunsuri": [
+            {
+                "id": "raspuns_20260414_133449",
+                "test_id": "test_20260414_133136",
+                "bilet_id": "ticket_3",
+                "bilet_titlu": "Biletul 3",
+                "email_student": "stud2@test.com",
+                "nume_student": "Miriam Galmadi",
+                "raspunsuri": {
+                    "Întrebarea 1": "CPU-ul este alcătuit din mai multe unități interne, precum unitatea de control (care coordonează fluxul de date și instrucțiuni) și unitatea aritmetică și logică (ALU) (care efectuează calcule matematice și operații logice).",
+                    "Întrebarea 2": "Supercalculatoarele sunt într-adevăr utilizate în cercetarea științifică și au capacitatea de a efectua miliarde sau chiar trilioane de operații pe secundă. Ele sunt indispensabile în simulări climatice, deoarece modelele meteorologice și climatice implică un volum uriaș de date și calcule complexe.",
+                    "Întrebarea 3": "irecțiile precum inteligența artificială și calculul cuantic promit să depășească limitele actuale ale procesării informației.\r\n\r\nInteligența artificială (IA) extinde capacitatea calculatoarelor de a învăța, interpreta și lua decizii, ceea ce le transformă din simple instrumente de calcul în sisteme capabile să simuleze procese cognitive umane.\r\n\r\nCalculul cuantic folosește principiile mecanicii cuantice pentru a procesa informația într-un mod fundamental diferit de calculul clasic. Aceasta ar permite rezolvarea unor probleme imposibil de abordat cu tehnologia actuală, cum ar fi simularea precisă a moleculelor complexe sau optimizarea unor sisteme logistice uriașe."
+                },
+                "data_trimitere": "2026-04-14 13:34:49",
+                "trimis": true,
+                "nota": 8.73,
+                "note_individuale": [
+                    8.9,
+                    8.3,
+                    9.0
+                ],
+                "feedback_individual": [
+                    "👍 Bine! Răspunsul este corect, dar lipsește un detaliu sau un exemplu suplimentar.",
+                    "📝 Acceptabil! Ai răspuns la întrebare, dar formularea este incompletă sau parțial dezvoltată.",
+                    "👍 Bine! Răspunsul este corect, dar lipsește un detaliu sau un exemplu suplimentar."
+                ],
+                "feedback_general": "👍 Bine! Răspunsul este corect, dar lipsește un detaliu sau un exemplu suplimentar.",
+                "corectat_automat": true
+            }
+        ]
+    },
+    "test_20260414_133830": {
+        "disciplina": "Arhitectura calculatorului",
+        "data_deschidere": "2026-03-13T12:00",
+        "data_inchidere": "2026-04-24T11:00",
+        "grupa": "C-323",
+        "cod_acces": "JX4D6O1H",
+        "timp_limita": 60,
+        "profesor": "prof@test.com",
+        "profesor_nume": "Svetlana Galmadi",
+        "bilete": [
+            {
+                "id": "ticket_1",
+                "titlu": "Biletul 1",
+                "intrebari": [
+                    "Bus-uri de date și control:  Canale prin care circulă informațiile între componente?",
+                    "Simplă și flexibilă, dar poate suferi de „blocajul Von Neumann” (limitată de viteza de transfer între CPU și memorie)?",
+                    "Arhitectura calculatorului reprezintă structura internă și modul de organizare a componentelor hardware și software, care permit funcționarea eficientă a unui sistem de calcul?",
+                    "Exemple moderne x86 și x86-64: Arhitecturi folosite în majoritatea PC-urilor și laptopurilor?"
+                ],
+                "cod_acces": "FXQYJ2"
+            },
+            {
+                "id": "ticket_2",
+                "titlu": "Biletul 2",
+                "intrebari": [
+                    "Folosită frecvent în microcontrolere și sisteme embedded pentru eficiență sporită?",
+                    "Înțelegerea acestor concepte este esențială pentru orice student la informatică sau specialist IT?",
+                    "Ea descrie atât partea fizică (unitatea centrală, memoriile, dispozitivele de intrare/ieșire), cât și partea logică (setul de instrucțiuni, modul de procesare a datelor)?",
+                    "Ea determină modul în care datele sunt prelucrate, cum interacționează hardware-ul cu software-ul și ce performanțe poate atinge un calculator?"
+                ],
+                "cod_acces": "IX8TB3"
+            },
+            {
+                "id": "ticket_3",
+                "titlu": "Biletul 3",
+                "intrebari": [
+                    "ARM: Arhitectură eficientă energetic, utilizată în smartphone-uri și tablete?",
+                    "Scalabilitate: Arhitectura permite extinderea sistemului prin adăugarea de procesoare, memorie sau dispozitive noi?",
+                    "Dispozitive de intrare/ieșire (I/O):  Tastatură, mouse, monitor, imprimantă etc?",
+                    "Tipuri de arhitecturi Von Neumann:  Programul și datele sunt stocate în aceeași memorie?"
+                ],
+                "cod_acces": "DGJNBK"
+            },
+            {
+                "id": "ticket_4",
+                "titlu": "Biletul 4",
+                "intrebari": [
+                    "Rolul arhitecturii în informatică Optimizarea performanței: Alegerea unei arhitecturi influențează viteza de procesare și consumul de energie?",
+                    "RISC-V: Arhitectură open-source, tot mai populară în cercetare și industrie?",
+                    "Formată din unitatea de control și unitatea aritmetică și logică (ALU)?",
+                    "Concepte de bază Definiție: Arhitectura calculatoarelor este disciplina care studiază modul în care sunt proiectate și organizate sistemele informatic?"
+                ],
+                "cod_acces": "UGVDXT"
+            }
+        ],
+        "fisier_sursa": "20260414_133819_arhitectura_calc.docx",
+        "data_creare": "2026-04-14 13:38:30",
+        "raspunsuri": []
+    }
+}

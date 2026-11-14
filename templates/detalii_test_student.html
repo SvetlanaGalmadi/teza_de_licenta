@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Detalii test - {{ test.disciplina }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/student'},
+                {'name': 'Teste', 'url': '/student'},
+                {'name': test.disciplina}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/stud.png" alt="Profile" class="profile-img">
+                <span>{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="detalii-student-container">
+        <div class="test-info-header">
+            <h1>{{ test.disciplina }}</h1>
+            <div class="nota-finala">
+                <span class="nota-label">Nota finală:</span>
+                <span class="nota-value">{{ raspuns.nota }}</span>
+            </div>
+        </div>
+
+        <div class="test-meta-info">
+            <div class="meta-card">
+                <span class="meta-icon">👨‍🏫</span>
+                <div>
+                    <span class="meta-label">Profesor</span>
+                    <span class="meta-value">{{ test.profesor_nume }}</span>
+                </div>
+            </div>
+            
+            <div class="meta-card">
+                <span class="meta-icon">📅</span>
+                <div>
+                    <span class="meta-label">Data completării</span>
+                    <span class="meta-value">{{ raspuns.data_trimitere }}</span>
+                </div>
+            </div>
+            
+            <div class="meta-card">
+                <span class="meta-icon">🎫</span>
+                <div>
+                    <span class="meta-label">Bilet</span>
+                    <span class="meta-value">{{ raspuns.bilet_titlu }}</span>
+                </div>
+            </div>
+            
+            <div class="meta-card">
+                <span class="meta-icon">⏱️</span>
+                <div>
+                    <span class="meta-label">Timp limită</span>
+                    <span class="meta-value">{{ test.timp_limita }} minute</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback general -->
+        <div class="feedback-general-box">
+            <h3>📢 Feedback general</h3>
+            <p>{{ raspuns.feedback_general }}</p>
+        </div>
+
+        <h2>📝 Răspunsurile tale</h2>
+        
+        <div class="raspunsuri-lista">
+            {% for i in range(bilet.intrebari|length) %}
+            <div class="intrebare-card">
+                <div class="intrebare-header">
+                    <span class="intrebare-numar">Întrebarea {{ i+1 }}</span>
+                    <span class="nota-intrebare">Nota: {{ raspuns.note_individuale[i] if raspuns.note_individuale else 'N/A' }}</span>
+                </div>
+                
+                <div class="intrebare-text">
+                    <strong>❓ Întrebarea:</strong>
+                    <p>{{ bilet.intrebari[i] }}</p>
+                </div>
+                
+                <div class="raspuns-student">
+                    <strong>📖 Răspunsul tău:</strong>
+                    <div class="raspuns-text">{{ raspuns.raspunsuri.get('Întrebarea ' ~ (i+1), '') }}</div>
+                </div>
+                
+                <div class="feedback-intrebare">
+                    <strong>💬 Feedback:</strong>
+                    <div class="feedback-text">{{ raspuns.feedback_individual[i] if raspuns.feedback_individual else 'Feedback nu este disponibil.' }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button class="secondary-btn" onclick="location.href='/student'">
+                ← Înapoi la dashboard
+            </button>
+        </div>
+    </main>
+</body>
+</html>

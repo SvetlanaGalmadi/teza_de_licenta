@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Crează test nou</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/profesor'},
+                {'name': 'Crează test', 'url': '/creaza_test'},
+                {'name': 'Formular test'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+    
+    <main class="create-test-container">
+        <div class="welcome-section">
+            <h1>Crează un test nou</h1>
+            <p>Completează informațiile pentru a genera teste personalizate pentru studenți</p>
+        </div>
+
+        <form action="/creaza_test" method="POST" enctype="multipart/form-data" class="create-test-form">
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="disciplina">Denumirea disciplinei:</label>
+                    <input type="text" id="disciplina" name="disciplina" required placeholder="Ex: Programarea WEB I">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="data_deschidere">Data și ora deschiderii testului:</label>
+                    <input type="datetime-local" id="data_deschidere" name="data_deschidere" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="data_inchidere">Data și ora închiderii testului:</label>
+                    <input type="datetime-local" id="data_inchidere" name="data_inchidere" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="grupa">Grupa:</label>
+                    <input type="text" id="grupa" name="grupa" required placeholder="Ex: IS31R">
+                </div>
+
+                <div class="form-group">
+                    <label for="cod_acces">Codul de acces:</label>
+                    <div class="cod-acces-wrapper">
+                        <input type="text" id="cod_acces" name="cod_acces" required placeholder="GENEREAZĂ AUTOMAT" readonly>
+                        <button type="button" class="generare-cod-button" onclick="genereazaCod()">🔄 Generează</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="numar_bilete">Număr bilete:</label>
+                    <input type="number" id="numar_bilete" name="numar_bilete" value="5" min="1" max="50" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="timp_limita">Timp limită (minute):</label>
+                    <input type="number" id="timp_limita" name="timp_limita" value="60" min="5" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="numar_intrebari">Număr întrebări per bilet:</label>
+                    <input type="number" id="numar_intrebari" name="numar_intrebari" value="5" min="1" max="20" required>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <label for="fisier_teme">Încărcați fișierul cu temele:</label>
+                <div class="file-upload-area" id="fileUploadArea">
+                    <input type="file" id="fisier_teme" name="fisier_teme" accept=".txt,.doc,.docx,.pdf" required style="display: none;">
+                    <div class="file-upload-content">
+                        <span class="upload-icon">📤</span>
+                        <p>Trage fișierul aici sau <span class="browse-text">răsfoiește</span></p>
+                        <p class="file-info">Acceptă: .txt, .doc, .docx, .pdf (Max 10MB)</p>
+                    </div>
+                </div>
+                <div id="fileList" class="file-list"></div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="create-test-button">
+                    <span class="plus-icon">✨</span> Generează testele
+                </button>
+                <button type="button" class="secondary-btn" onclick="window.history.back()">
+                    Anulează
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        function genereazaCod() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let cod = '';
+            for (let i = 0; i < 8; i++) {
+                cod += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('cod_acces').value = cod;
+        }
+
+        window.onload = function() {
+            genereazaCod();
+        };
+
+        const fileUploadArea = document.getElementById('fileUploadArea');
+        const fileInput = document.getElementById('fisier_teme');
+
+        fileUploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.add('drag-over');
+        });
+
+        fileUploadArea.addEventListener('dragleave', () => {
+            fileUploadArea.classList.remove('drag-over');
+        });
+
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateFileList(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                updateFileList(e.target.files[0]);
+            }
+        });
+
+        function updateFileList(file) {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = `
+                <div class="file-item">
+                    <span class="file-icon">📄</span>
+                    <span class="file-name">${file.name}</span>
+                    <span class="file-size">${(file.size / 1024).toFixed(1)} KB</span>
+                    <span class="file-remove" onclick="removeFile()">✕</span>
+                </div>
+            `;
+        }
+
+        function removeFile() {
+            document.getElementById('fisier_teme').value = '';
+            document.getElementById('fileList').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

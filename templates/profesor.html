@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Profesor</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/profesor'},
+                {'name': 'Panou Profesor'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="notifications">
+                <span class="notification-icon">🔔</span>
+                <span class="notification-badge">3</span>
+            </div>
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <span class="dropdown-arrow">▼</span>
+                <div class="dropdown-menu">
+                    <a href="/profil">👤 Profilul meu</a>
+                    <a href="/setari">⚙️ Setări</a>
+                    <a href="/logout">🚪 Ieșire</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="profesor-dashboard">
+        <div class="welcome-section">
+            <h1>Bun venit înapoi, <span class="highlight">{{ nume.split()[0] }}</span>! 👋</h1>
+            <p>Aceasta este starea actuală a activității tale didactice</p>
+        </div>
+
+        <div class="stats-grid">
+    <!-- Card 1: Total teste create -->
+    <div class="stat-card">
+        <div class="stat-icon">📝</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.total_teste }}</div>
+            <div class="stat-label">Total teste create</div>
+        </div>
+        <div class="stat-trend {% if stats.trend_teste.startswith('+') %}positive{% else %}negative{% endif %}">
+            {{ stats.trend_teste }}
+        </div>
+    </div>
+    
+    <!-- Card 2: Rata de promovare -->
+    <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.rata_promovare }}%</div>
+            <div class="stat-label">Rata de promovare</div>
+        </div>
+        <div class="stat-trend neutral">📈</div>
+    </div>
+    
+    <!-- Card 3: Răspunsuri primite -->
+    <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.total_raspunsuri }}</div>
+            <div class="stat-label">Răspunsuri primite</div>
+        </div>
+        <div class="stat-trend positive">+{{ stats.total_raspunsuri // 5 if stats.total_raspunsuri > 0 else 0 }}</div>
+    </div>
+
+    <!-- Card 4: Statistici avansate (acum în grid, nu separat) -->
+    <div class="stat-card stats-advanced-stat-card" onclick="location.href='/statistici-avansate'">
+        <div class="stat-icon">📈</div>
+        <div class="stat-content">
+            <div class="stat-value">📊</div>
+            <div class="stat-label">Statistici avansate</div>
+        </div>
+        <div class="stat-trend clickable">→</div>
+    </div>
+</div>
+
+            <div class="profile-cards-modern">
+            <div class="profile-card-modern">
+                <div class="card-icon-wrapper">
+                    <img src="/static/Image/prof.png" alt="Profile" class="card-profile-img">
+                </div>
+                <div class="card-info">
+                    <span class="card-label">Numele prenumele</span>
+                    <span class="card-value">{{ nume }}</span>
+                </div>
+            </div>
+            
+            <div class="profile-card-modern">
+                <div class="card-icon-wrapper bg-role">
+                    <span class="role-icon">👨‍🏫</span>
+                </div>
+                <div class="card-info">
+                    <span class="card-label">Rolul</span>
+                    <span class="card-value">Profesor</span>
+                </div>
+            </div>
+            
+            <div class="profile-card-modern">
+                <div class="card-icon-wrapper bg-email">
+                    <span class="email-icon">✉️</span>
+                </div>
+                <div class="card-info">
+                    <span class="card-label">E-mail</span>
+                    <span class="card-value">{{ email }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="create-test-section">
+            <button class="create-test-button" onclick="location.href='/creaza_test'">
+                <span class="plus-icon">+</span> Crează un test nou
+            </button>
+        </div>
+    
+        <div class="test-list">
+            {% if teste and teste|length > 0 %}
+                {% for test_id, test in teste.items() %}
+                <div class="test-card">
+                    <h3>{{ test.disciplina }}</h3>
+                    <div class="test-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Grupa:</span>
+                            <span class="detail-value">{{ test.grupa }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Toate bilete generate</span>
+                            <span class="detail-value">{{ test.bilete|length }}</span>                    
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Toate răspunsurile:</span>
+                            <span class="detail-value">{{ test.raspunsuri|length if test.raspunsuri else 0 }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Cod acces:</span>
+                            <span class="detail-value cod-acces">{{ test.cod_acces }}</span>
+                        </div>
+                    </div>
+                    <div class="test-footer">
+                        <button class="view-more-button" onclick="location.href='/detalii-test/{{ test_id }}'">
+                            Vezi mai multe
+                        </button>
+                        <button class="delete-test-btn" onclick="confirmStergere('{{ test_id }}', '{{ test.disciplina }}')">
+                            <span class="delete-icon">🗑️</span>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-tests">
+                    <p>📭 Nu ai creat încă niciun test.</p>
+                    <p>Apasă butonul "Crează un test nou" pentru a începe.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Modal confirmare ștergere -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3>🗑️ Șterge testul</h3>
+            <p>Ești sigur că vrei să ștergi testul <span id="numeTest"></span>?</p>
+            <p class="warning">Această acțiune este ireversibilă!</p>
+            <form id="deleteForm" method="POST" action="">
+                <div class="modal-actions">
+                    <button type="button" class="cancel-btn" onclick="inchideModal()">Anulează</button>
+                    <button type="submit" class="confirm-delete-btn">Șterge</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function confirmStergere(testId, numeTest) {
+            document.getElementById('numeTest').textContent = numeTest;
+            document.getElementById('deleteForm').action = '/sterge-test/' + testId;
+            document.getElementById('deleteModal').style.display = 'block';
+        }
+
+        function inchideModal() {
+            document.getElementById('deleteModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target == document.getElementById('deleteModal')) {
+                inchideModal();
+            }
+        }
+    </script>
+</body>
+</html>

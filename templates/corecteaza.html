@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademIQ - Corectează răspuns</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/profesor'},
+                {'name': 'Detalii test', 'url': '/detalii-test/' + test_id},
+                {'name': 'Corectează răspuns'}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span class="user-name">{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="corecteaza-container">
+        <div class="test-info">
+            <h1>📝 Corectare răspuns</h1>
+            <p><strong>👨‍🎓 Student:</strong> {{ raspuns.nume_student }} ({{ raspuns.email_student }})</p>
+            <p><strong>📚 Test:</strong> {{ test.disciplina }} ({{ test.grupa }})</p>
+            <p><strong>🎫 Bilet:</strong> {{ raspuns.bilet_titlu }}</p>
+            <p><strong>📅 Data trimitere:</strong> {{ raspuns.data_trimitere }}</p>
+            <p><strong>🤖 Nota AI:</strong> <span class="nota-ai">{{ raspuns.nota }}</span></p>
+        </div>
+
+        <form action="/salveaza-corectare/{{ raspuns.id }}" method="POST">
+            {% set intrebari_list = raspuns.raspunsuri.items() if raspuns.raspunsuri else [] %}
+            {% for key, value in intrebari_list %}
+            <div class="intrebare-card">
+                <h3>❓ {{ key }}</h3>
+                
+                <div class="intrebare-text">
+                    <strong>📖 Întrebarea:</strong>
+                    <p style="margin-top: 8px;">{{ test.bilete[0].intrebari[loop.index0] if test.bilete and test.bilete[0].intrebari|length > loop.index0 else 'Întrebare indisponibilă' }}</p>
+                </div>
+                
+                <div class="raspuns-student">
+                    <strong>✍️ Răspunsul studentului:</strong>
+                    <div class="raspuns-text">{{ value }}</div>
+                </div>
+                
+                <div class="nota-curenta">
+                    📊 Nota acordată de AI: <span>{{ raspuns.feedback.note_individuale[loop.index0] if raspuns.feedback and raspuns.feedback.note_individuale and loop.index0 < raspuns.feedback.note_individuale|length else '5' }}</span>
+                </div>
+                
+                <div class="nota-section">
+                    <label for="nota_{{ loop.index0 }}">✏️ Noua notă (0-10):</label>
+                    <input type="number" id="nota_{{ loop.index0 }}" name="nota_{{ loop.index0 }}" 
+                           min="0" max="10" step="0.5" 
+                           value="{{ raspuns.feedback.note_individuale[loop.index0] if raspuns.feedback and raspuns.feedback.note_individuale and loop.index0 < raspuns.feedback.note_individuale|length else '5' }}" required>
+                </div>
+                
+                <div class="feedback-section">
+                    <label for="feedback_{{ loop.index0 }}">💬 Feedback pentru această întrebare:</label>
+                    <textarea id="feedback_{{ loop.index0 }}" name="feedback_{{ loop.index0 }}" 
+                              rows="3" placeholder="Scrie feedback pentru student...">{{ raspuns.feedback.feedback_individual[loop.index0] if raspuns.feedback and raspuns.feedback.feedback_individual and loop.index0 < raspuns.feedback.feedback_individual|length else '' }}</textarea>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="feedback-general-section">
+                <label for="feedback_general">📢 Feedback general:</label>
+                <textarea id="feedback_general" name="feedback_general" rows="4" 
+                          placeholder="Scrie un feedback general pentru student...">{{ raspuns.feedback.feedback_general if raspuns.feedback else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="save-grade-btn">
+                    <span>💾</span> Salvează notele
+                </button>
+                <a href="/detalii-test/{{ test_id }}" class="cancel-btn">Anulează</a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

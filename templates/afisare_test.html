@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test - {{ test.disciplina }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% from 'navigation.html' import breadcrumb %}
+    
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <a href="/">
+                    <img src="/static/Image/logo.png" alt="AcademIQ">
+                </a>
+            </div>
+            
+            {{ breadcrumb([
+                {'name': 'Dashboard', 'url': '/student'},
+                {'name': 'Teste', 'url': '/student'},
+                {'name': test.disciplina}
+            ]) }}
+        </div>
+        
+        <div class="header-right">
+            <div class="timer-display" id="timer">
+                ⏱️ <span id="minutes">{{ test.timp_limita|default(60) }}</span>:<span id="seconds">00</span>
+            </div>
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/stud.png" alt="Profile" class="profile-img">
+                <span>{{ nume }}</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="test-container">
+        <div class="test-header">
+            <h1>{{ test.disciplina }}</h1>
+            <p>Grupa: {{ test.grupa }} | Biletul: {{ bilet.titlu }}</p>
+        </div>
+
+        <form action="/trimite-raspunsuri" method="POST" class="test-form">
+            <input type="hidden" name="test_id" value="{{ test_id }}">
+            <input type="hidden" name="bilet_id" value="{{ bilet.id }}">
+            
+            {% for intrebare in bilet.intrebari %}
+            <div class="intrebare-card">
+                <div class="intrebare-header">
+                    <span class="intrebare-numar">Întrebarea {{ loop.index }}</span>
+                </div>
+                <div class="intrebare-text">{{ intrebare }}</div>
+                <textarea name="raspuns_{{ loop.index0 }}" rows="5" placeholder="Scrie răspunsul tău aici..."></textarea>
+            </div>
+            {% endfor %}
+            
+            <div class="test-actions">
+                <button type="submit" class="submit-test-btn">
+                    <span>📤</span> Trimite răspunsurile
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        function startTimer(duration) {
+            if (isNaN(duration) || duration <= 0) {
+                duration = 3600; // 60 minute default
+            }
+            let timer = duration, minutes, seconds;
+            const interval = setInterval(function () {
+                minutes = parseInt(timer / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+                document.getElementById('minutes').textContent = minutes;
+                document.getElementById('seconds').textContent = seconds;
+                if (--timer < 0) {
+                    clearInterval(interval);
+                    alert('Timpul a expirat! Testul va fi trimis automat.');
+                    document.querySelector('.test-form').submit();
+                }
+            }, 1000);
+        }
+        
+        window.onload = function() {
+            {% if test.timp_limita %}
+            startTimer({{ test.timp_limita * 60 }});
+            {% else %}
+            startTimer(3600);
+            {% endif %}
+        };
+    </script>
+</body>
+</html>
