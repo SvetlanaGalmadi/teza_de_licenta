@@ -175,7 +175,7 @@
                 <strong>📝 Întrebări:</strong>
                 <ol>
                     {% for intrebare in bilet.intrebari %}
-                    <li>{{ intrebare }}</li>
+                    <li>{{ nq(intrebare).text }} <small style="color:#8b7355;">({{ tipuri_ro[nq(intrebare).tip] }})</small></li>
                     {% endfor %}
                 </ol>
                 {% else %}

@@ -39,7 +39,7 @@
             {% for i in range(intrebari|length) %}
             <div style="border: 1px solid #ecd9c5; border-radius: 12px; padding: 15px; margin: 15px 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <strong>❓ {{ intrebari[i] }}</strong>
+                    <strong>❓ {{ nq(intrebari[i]).text }}</strong>
                     <span style="background: #d9b382; color: white; padding: 5px 15px; border-radius: 20px;">Nota: {{ note_individuale[i] }}</span>
                 </div>
                 

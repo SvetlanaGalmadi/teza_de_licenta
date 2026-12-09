@@ -10,20 +10,17 @@ import json
 import requests
 import psycopg2
 from psycopg2.extras import RealDictCursor
-
-# ========== ФУНКЦИЯ ПОДКЛЮЧЕНИЯ К БАЗЕ ДАННЫХ ==========
-def get_db_connection():
-    return psycopg2.connect(
-        host="localhost",
-        port=5432,
-        dbname="edu_platform",
-        user="edu_user",
-        password="edu_password"
-    )
+from werkzeug.security import generate_password_hash, check_password_hash
+from db_config import get_db_connection
+from intrebari import (genereaza_bilete, evalueaza, normalizeaza_intrebare, publica_bilet,
+                       text_raspuns_corect, feedback_general as feedback_general_test, TIPURI)
 
 # Configurare aplicație
 app = Flask(__name__, static_folder='static', template_folder='templates')
-app.secret_key = 'cheie_secreta_123'
+# Функции для шаблонов: nq() приводит вопрос (в т.ч. из старых тестов) к единому формату
+app.jinja_env.globals.update(nq=normalizeaza_intrebare, rc=text_raspuns_corect, tipuri_ro=TIPURI)
+# В продакшене задайте SECRET_KEY через переменную окружения
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')
 
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'doc', 'docx'}
@@ -40,7 +37,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS users (
         email VARCHAR(120) PRIMARY KEY,
         nume VARCHAR(100) NOT NULL,
-        parola VARCHAR(100) NOT NULL,
+        parola VARCHAR(255) NOT NULL,
         rol VARCHAR(20) NOT NULL
     );
     """)
@@ -61,6 +58,8 @@ def init_db():
         raspunsuri JSONB DEFAULT '[]'::jsonb
     );
     """)
+    # Миграция: хеш пароля длиннее 100 символов
+    cur.execute("ALTER TABLE users ALTER COLUMN parola TYPE VARCHAR(255);")
     conn.commit()
     cur.close()
     conn.close()
@@ -72,7 +71,7 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def extract_text_from_file(filepath):
-    ext = filepath.rsplit('.', 1)[1].lower()
+    ext = filepath.rsplit('.', 1)[-1].lower()
     try:
         if ext == 'txt':
             with open(filepath, 'r', encoding='utf-8') as f:
@@ -92,127 +91,9 @@ def extract_text_from_file(filepath):
         return ""
     return ""
 
-# ========== ГЕНЕРАЦИЯ БИЛЕТОВ (ОСТАЛОСЬ БЕЗ ИЗМЕНЕНИЙ) ==========
-def generate_tickets_with_pollinations(text, numar_bilete, numar_intrebari=5):
-    try:
-        numar_bilete = int(numar_bilete)
-        numar_intrebari = int(numar_intrebari)
-        text_limitat = text[:2000] if len(text) > 2000 else text
-        
-        prompt = f"""
-        Pe baza acestui text:
-        {text_limitat}
-        
-        Generează {numar_bilete} bilete de examen DIFERITE.
-        Fiecare bilet trebuie să aibă {numar_intrebari} întrebări UNICE.
-        
-        REGULI:
-        1. Întrebările trebuie să fie COMPLETE (fraze întregi, nu tăiate)
-        2. Fiecare întrebare trebuie să se termine cu semnul întrebării "?"
-        3. Nu repeta aceleași întrebări în bilete diferite
-        4. Întrebările trebuie să fie CLARE și CONCISE
-        
-        FORMAT JSON:
-        [
-            {{
-                "titlu": "Biletul 1",
-                "intrebari": [
-                    "Întrebarea completă 1?",
-                    "Întrebarea completă 2?",
-                    "Întrebarea completă 3?"
-                ]
-            }}
-        ]
-        """
-        
-        response = requests.post(
-            "https://text.pollinations.ai/",
-            json={
-                "messages": [{"role": "user", "content": prompt}],
-                "model": "openai",
-                "temperature": 0.5,
-                "max_tokens": 2500
-            },
-            timeout=45
-        )
-        
-        if response.status_code == 200:
-            data = response.json()
-            if isinstance(data, dict) and 'choices' in data:
-                raspuns_text = data['choices'][0].get('message', {}).get('content', '')
-            else:
-                raspuns_text = str(data)
-            
-            raspuns_curatat = raspuns_text.strip()
-            if raspuns_curatat.startswith('```json'):
-                raspuns_curatat = raspuns_curatat[7:]
-            if raspuns_curatat.startswith('```'):
-                raspuns_curatat = raspuns_curatat[3:]
-            if raspuns_curatat.endswith('```'):
-                raspuns_curatat = raspuns_curatat[:-3]
-            
-            bilete = json.loads(raspuns_curatat)
-            if not isinstance(bilete, list):
-                bilete = [bilete]
-            
-            for i, b in enumerate(bilete):
-                b['id'] = f'ticket_{i+1}'
-                b['cod_acces'] = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
-                if 'intrebari' not in b:
-                    b['intrebari'] = []
-            
-            print(f"✅ AI: {len(bilete)} bilete generate")
-            return bilete
-            
-    except Exception as e:
-        print(f"⚠️ AI error: {e}")
-    
-    return generate_tickets_fallback(text, numar_bilete, numar_intrebari)
-
-def generate_tickets_fallback(text, numar_bilete, numar_intrebari=5):
-    bilete = []
-    text = text.replace('\n', ' ').replace('\r', ' ')
-    propozitii = []
-    for prop in text.split('.'):
-        prop = prop.strip()
-        if 60 < len(prop) < 200:
-            propozitii.append(prop)
-        elif len(prop) >= 200:
-            parts = [prop[i:i+150] for i in range(0, len(prop), 150)]
-            propozitii.extend(parts[:3])
-    
-    if len(propozitii) < numar_intrebari * numar_bilete:
-        intrebari_generale = [
-            "Care sunt componentele principale ale unui calculator și ce rol are fiecare?",
-            "Explicați diferența dintre hardware și software, oferind exemple pentru fiecare.",
-            "Ce este un sistem de operare și care sunt funcțiile sale principale?",
-            "Descrieți evoluția calculatoarelor de la primele mașini până în prezent.",
-            "Ce este o rețea de calculatoare și ce tipuri de rețele cunoașteți?",
-            "Explicați conceptul de securitate informatică și de ce este important.",
-            "Ce este o bază de date și cum este utilizată în aplicații practice?",
-            "Descrieți principiile de bază ale programării orientate pe obiecte."
-        ]
-        propozitii.extend(intrebari_generale)
-    
-    random.shuffle(propozitii)
-    
-    for i in range(numar_bilete):
-        intrebari = []
-        offset = i * numar_intrebari
-        for j in range(numar_intrebari):
-            idx = (offset + j) % len(propozitii)
-            subiect = propozitii[idx]
-            if not subiect.endswith('?') and not subiect.endswith('.'):
-                subiect = subiect + "?"
-            intrebari.append(subiect)
-        
-        bilete.append({
-            'id': f'ticket_{i+1}',
-            'titlu': f'Biletul {i+1}',
-            'intrebari': intrebari,
-            'cod_acces': ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
-        })
-    return bilete
+# ========== ГЕНЕРАЦИЯ БИЛЕТОВ: см. intrebari.py ==========
+def cod_acces_bilet():
+    return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
 # ========== RUTE ==========
 @app.route('/')
@@ -228,20 +109,32 @@ def login():
     email = request.form['email'].strip().lower()
     parola = request.form['parola'].strip()
     rol = request.form['rol']
-    
+
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM users WHERE email = %s AND parola = %s AND rol = %s", (email, parola, rol))
+    cur.execute("SELECT * FROM users WHERE email = %s AND rol = %s", (email, rol))
     user = cur.fetchone()
+
+    valid = False
+    if user:
+        stored = user['parola']
+        if stored.startswith(('scrypt:', 'pbkdf2:')):
+            valid = check_password_hash(stored, parola)
+        elif stored == parola:
+            # старый аккаунт с паролем открытым текстом: проверяем и сразу переводим на хеш
+            valid = True
+            cur.execute("UPDATE users SET parola = %s WHERE email = %s",
+                        (generate_password_hash(parola), email))
+            conn.commit()
     cur.close()
     conn.close()
 
-    if user:
+    if valid:
         session['email'] = user['email']
         session['rol'] = user['rol']
         session['nume'] = user['nume']
         return redirect(url_for('profesor_dashboard' if rol == 'profesor' else 'student_dashboard'))
-    
+
     return render_template('login.html', error='Email sau parolă incorectă!')
 
 @app.route('/register')
@@ -271,7 +164,7 @@ def register():
         else:
             cur.execute(
                 "INSERT INTO users (email, nume, parola, rol) VALUES (%s, %s, %s, %s)",
-                (email, nume, parola, rol)
+                (email, nume, generate_password_hash(parola), rol)
             )
             conn.commit()
             flash('Cont creat cu succes! Te poți autentifica.', 'success')
@@ -411,8 +304,11 @@ def creaza_test():
             
             file = request.files['fisier_teme']
             if file and allowed_file(file.filename):
-                filename = secure_filename(file.filename)
-                saved_filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{filename}"
+                # secure_filename удаляет кириллицу и другие не-ASCII символы (из «документ.docx» остаётся «docx»
+                # без точки), поэтому расширение берём из исходного имени, а имя собираем отдельно
+                extensie = file.filename.rsplit('.', 1)[1].lower()
+                baza = secure_filename(file.filename.rsplit('.', 1)[0]) or 'document'
+                saved_filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{baza}.{extensie}"
                 filepath = os.path.join(app.config['UPLOAD_FOLDER'], saved_filename)
                 file.save(filepath)
                 text = extract_text_from_file(filepath)
@@ -420,7 +316,8 @@ def creaza_test():
                 if not text or len(text) < 50: 
                     return "Textul extras este prea scurt. Verifică fișierul.", 400
                 
-                bilete = generate_tickets_with_pollinations(text, numar_bilete, numar_intrebari)
+                tipuri = request.form.getlist('tipuri')
+                bilete = genereaza_bilete(text, numar_bilete, numar_intrebari, tipuri, cod_acces_fn=cod_acces_bilet)
                 
                 test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
                 
@@ -440,7 +337,11 @@ def creaza_test():
                 
                 return redirect(url_for('test_creat_succes', test_id=test_id))
             return "Format fișier nepermis", 400
+        except ValueError as e:
+            return str(e), 400
         except Exception as e: 
+            import traceback
+            traceback.print_exc()  # полная трассировка ошибки появится в терминале
             return f"Eroare: {str(e)}", 500
     
     return render_template('creaza_test.html', nume=session['nume'])
@@ -493,7 +394,7 @@ def acceseaza_test():
         
         bilet = random.choice(test['bilete'])
         session['test_curent'] = {'test_id': test['id'], 'bilet_id': bilet['id'], 'start_time': datetime.now().isoformat()}
-        return render_template('afisare_test.html', test=test, bilet=bilet, test_id=test['id'], nume=session['nume'])
+        return render_template('afisare_test.html', test=test, bilet=publica_bilet(bilet), test_id=test['id'], nume=session['nume'])
         
     return "Cod de acces invalid", 404
 
@@ -512,12 +413,6 @@ def trimite_raspunsuri():
     
     test_id = request.form['test_id']
     bilet_id = request.form['bilet_id']
-    
-    raspunsuri = {}
-    for key in request.form:
-        if key.startswith('raspuns_'):
-            index = int(key.replace('raspuns_', ''))
-            raspunsuri[f'Întrebarea {index+1}'] = request.form[key]
     
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -542,22 +437,26 @@ def trimite_raspunsuri():
         conn.close()
         return "Biletul nu a fost găsit", 404
     
-    total_intrebari = len(bilet['intrebari'])
+    intrebari = [normalizeaza_intrebare(q) for q in bilet['intrebari']]
+    raspunsuri = {}          # читаемые ответы студента (для страниц просмотра)
+    raspunsuri_brute = {}    # сырые значения формы
     note_individuale = []
     feedback_individual = []
-    
-    for i, raspuns_text in enumerate(raspunsuri.values()):
-        if len(raspuns_text) > 50: nota = random.uniform(7, 10)
-        elif len(raspuns_text) > 20: nota = random.uniform(5, 7)
-        else: nota = random.uniform(0, 5)
-        
-        nota = round(nota, 1)
-        note_individuale.append(nota)
-        feedback_individual.append(get_feedback_by_grade(nota))
-    
-    media_finala = round(sum(note_individuale) / total_intrebari, 2)
-    feedback_general = get_feedback_by_grade(media_finala)
-    
+    verificare_manuala = False
+
+    for i, q in enumerate(intrebari):
+        cheie = f'raspuns_{i}'
+        brut = request.form.getlist(cheie) if q['tip'] == 'multiplu' else request.form.get(cheie, '')
+        ev = evalueaza(q, brut)
+        raspunsuri[f'Întrebarea {i+1}'] = ev['raspuns_text']
+        raspunsuri_brute[f'Întrebarea {i+1}'] = brut
+        note_individuale.append(ev['nota'])
+        feedback_individual.append(ev['feedback'])
+        verificare_manuala = verificare_manuala or ev['verificare_manuala']
+
+    media_finala = round(sum(note_individuale) / len(intrebari), 2) if intrebari else 0
+    feedback_general = feedback_general_test(media_finala, verificare_manuala)
+
     raspuns_data = {
         'id': f"raspuns_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
         'test_id': test_id,
@@ -566,12 +465,14 @@ def trimite_raspunsuri():
         'email_student': session['email'],
         'nume_student': session['nume'],
         'raspunsuri': raspunsuri,
+        'raspunsuri_brute': raspunsuri_brute,
         'data_trimitere': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         'trimis': True,
         'nota': media_finala,
         'note_individuale': note_individuale,
         'feedback_individual': feedback_individual,
         'feedback_general': feedback_general,
+        'verificare_manuala': verificare_manuala,
         'corectat_automat': True
     }
     
@@ -592,7 +493,7 @@ def trimite_raspunsuri():
                           note_individuale=note_individuale,
                           feedback_individual=feedback_individual,
                           raspunsuri=raspunsuri,
-                          intrebari=bilet['intrebari'])
+                          intrebari=intrebari)
 
 @app.route('/detalii-test-student/<test_id>')
 def detalii_test_student(test_id):
@@ -687,7 +588,8 @@ def corecteaza_raspuns(raspuns_id):
             if raspuns['id'] == raspuns_id:
                 cur.close()
                 conn.close()
-                return render_template('corecteaza.html', test=test, raspuns=raspuns, nume=session['nume'])
+                bilet = next((b for b in test['bilete'] if b['id'] == raspuns.get('bilet_id')), None)
+                return render_template('corecteaza.html', test=test, raspuns=raspuns, bilet=bilet, test_id=test['id'], nume=session['nume'])
                 
     cur.close()
     conn.close()
@@ -709,10 +611,14 @@ def salveaza_corectare(raspuns_id):
         
         for raspuns in raspunsuri_lista:
             if raspuns['id'] == raspuns_id:
-                note_individuale = [float(v) for k, v in request.form.items() if k.startswith('nota_')]
+                note_individuale = [float(request.form[f'nota_{i}']) for i in range(len(raspuns.get('raspunsuri', {}))) if f'nota_{i}' in request.form]
                 media_noua = round(sum(note_individuale) / len(note_individuale), 2) if note_individuale else 0
                 raspuns['nota'] = media_noua
-                raspuns['feedback'] = {'feedback_general': request.form.get('feedback_general', '')}
+                raspuns['note_individuale'] = note_individuale
+                raspuns['feedback_individual'] = [request.form.get(f'feedback_{i}', '') for i in range(len(note_individuale))]
+                raspuns['feedback_general'] = request.form.get('feedback_general', '')
+                raspuns['feedback'] = {'feedback_general': raspuns['feedback_general']}
+                raspuns['verificare_manuala'] = False
                 raspuns['corectat_automat'] = False
                 updated = True
                 break
@@ -831,7 +737,11 @@ def exporta_bilete_pdf(test_id):
         """
         if bilet.get('intrebari'):
             for i, intrebare in enumerate(bilet['intrebari'], 1):
-                html += f'<div class="intrebare"><span class="intrebare-numar">{i}.</span><span class="intrebare-text">{intrebare}</span></div>'
+                nq_ = normalizeaza_intrebare(intrebare)
+                opt_html = ''.join(f'<div style="margin-left:30px;">{"ABCDEF"[k]}) {o}</div>' for k, o in enumerate(nq_['optiuni']))
+                if nq_['tip'] == 'adevarat_fals':
+                    opt_html = '<div style="margin-left:30px;">☐ Adevărat &nbsp;&nbsp; ☐ Fals</div>'
+                html += f'<div class="intrebare"><span class="intrebare-numar">{i}.</span><span class="intrebare-text">{nq_["text"]}</span>{opt_html}</div>'
         else:
             html += '<p style="color: #999; font-style: italic;">Nu există întrebări pentru acest bilet.</p>'
         html += "</div></div>"
@@ -942,4 +852,4 @@ if __name__ == '__main__':
     print("🚀 Aplicație AcademIQ cu PostgreSQL pornită!")
     print("📍 Accesează: http://127.0.0.1:5000")
     print("=" * 50)
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG', '1') == '1')

@@ -93,6 +93,17 @@
             </div>
 
             <div class="form-section">
+                <label>Tipuri de întrebări:</label>
+                <div style="display:flex;flex-wrap:wrap;gap:15px;margin-top:8px;">
+                    <label><input type="checkbox" name="tipuri" value="unul" checked> Un singur răspuns corect</label>
+                    <label><input type="checkbox" name="tipuri" value="multiplu" checked> Mai multe răspunsuri corecte</label>
+                    <label><input type="checkbox" name="tipuri" value="adevarat_fals" checked> Adevărat / Fals</label>
+                    <label><input type="checkbox" name="tipuri" value="scurt" checked> Răspuns scurt</label>
+                    <label><input type="checkbox" name="tipuri" value="deschis" checked> Răspuns deschis</label>
+                </div>
+            </div>
+
+            <div class="form-section">
                 <label for="fisier_teme">Încărcați fișierul cu temele:</label>
                 <div class="file-upload-area" id="fileUploadArea">
                     <input type="file" id="fisier_teme" name="fisier_teme" accept=".txt,.doc,.docx,.pdf" required style="display: none;">

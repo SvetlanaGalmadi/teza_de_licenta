@@ -42,13 +42,14 @@
                 <h4 style="color: #8b5e3c; margin-top: 0;">{{ bilet.titlu }}</h4>
                 <p><strong>Cod bilet:</strong> {{ bilet.cod_acces }}</p>
                 
+                {% if bilet.avertisment %}<p style="color:#b9770e;background:#fef5e7;padding:10px;border-radius:8px;">⚠️ {{ bilet.avertisment }}</p>{% endif %}
                 <!-- Întrebări -->
                 {% if bilet.intrebari and bilet.intrebari|length > 0 %}
                 <div style="margin: 10px 0;">
                     <strong>📝 Întrebări ({{ bilet.intrebari|length }}):</strong>
                     <ul>
                         {% for intrebare in bilet.intrebari %}
-                        <li>{{ intrebare }}</li>
+                        <li>{{ nq(intrebare).text }} <small style="color:#8b7355;">({{ tipuri_ro[nq(intrebare).tip] }})</small></li>
                         {% endfor %}
                     </ul>
                 </div>

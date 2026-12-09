@@ -1,32 +1,23 @@
-import psycopg2
+from db_config import get_db_connection
 
 try:
     print("Connecting to the database...")
-    conn = psycopg2.connect(
-        host="localhost",
-        port=5432,
-        dbname="edu_platform",
-        user="edu_user",
-        password="edu_password"
-    )
+    conn = get_db_connection()
     cur = conn.cursor()
 
-  
     print("Deleting old tables...")
     cur.execute("DROP TABLE IF EXISTS users CASCADE;")
     cur.execute("DROP TABLE IF EXISTS tests CASCADE;")
 
-   
     cur.execute("""
     CREATE TABLE users (
         email VARCHAR(120) PRIMARY KEY,
         nume VARCHAR(100) NOT NULL,
-        parola VARCHAR(100) NOT NULL,
+        parola VARCHAR(255) NOT NULL,
         rol VARCHAR(20) NOT NULL
     );
     """)
 
-    
     cur.execute("""
     CREATE TABLE tests (
         id VARCHAR(50) PRIMARY KEY,
@@ -48,7 +39,7 @@ try:
     conn.commit()
     cur.close()
     conn.close()
-    print("✅ SUCCESS: Tables successfully recreated with correct columns!")
-    
+    print("SUCCESS: Tables successfully recreated with correct columns!")
+
 except Exception as e:
-    print(f"❌ ERROR: {e}")
+    print(f"ERROR: {e}")

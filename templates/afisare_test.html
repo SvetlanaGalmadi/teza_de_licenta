@@ -49,8 +49,30 @@
                 <div class="intrebare-header">
                     <span class="intrebare-numar">Întrebarea {{ loop.index }}</span>
                 </div>
-                <div class="intrebare-text">{{ intrebare }}</div>
-                <textarea name="raspuns_{{ loop.index0 }}" rows="5" placeholder="Scrie răspunsul tău aici..."></textarea>
+                <div class="intrebare-text">{{ intrebare.text }}</div>
+                {% set idx = loop.index0 %}
+                {% if intrebare.tip == 'unul' %}
+                    <p class="tip-intrebare" style="color:#8b7355;font-size:0.9em;">Alege un singur răspuns:</p>
+                    {% for opt in intrebare.optiuni %}
+                    <label style="display:block;margin:8px 0;cursor:pointer;">
+                        <input type="radio" name="raspuns_{{ idx }}" value="{{ loop.index0 }}"> {{ 'ABCDEF'[loop.index0] }}) {{ opt }}
+                    </label>
+                    {% endfor %}
+                {% elif intrebare.tip == 'multiplu' %}
+                    <p class="tip-intrebare" style="color:#8b7355;font-size:0.9em;">Alege toate răspunsurile corecte:</p>
+                    {% for opt in intrebare.optiuni %}
+                    <label style="display:block;margin:8px 0;cursor:pointer;">
+                        <input type="checkbox" name="raspuns_{{ idx }}" value="{{ loop.index0 }}"> {{ 'ABCDEF'[loop.index0] }}) {{ opt }}
+                    </label>
+                    {% endfor %}
+                {% elif intrebare.tip == 'adevarat_fals' %}
+                    <label style="margin-right:25px;cursor:pointer;"><input type="radio" name="raspuns_{{ idx }}" value="adevarat"> Adevărat</label>
+                    <label style="cursor:pointer;"><input type="radio" name="raspuns_{{ idx }}" value="fals"> Fals</label>
+                {% elif intrebare.tip == 'scurt' %}
+                    <input type="text" name="raspuns_{{ idx }}" maxlength="100" placeholder="Scrie răspunsul scurt (un cuvânt, un termen sau un număr)..." style="width:100%;padding:10px;">
+                {% else %}
+                    <textarea name="raspuns_{{ idx }}" rows="5" placeholder="Scrie răspunsul tău aici..."></textarea>
+                {% endif %}
             </div>
             {% endfor %}
             
