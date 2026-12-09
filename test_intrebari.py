@@ -131,4 +131,99 @@ I.apel_ai = lambda *a, **k: "nu pot ajuta"
 bilete = I.genereaza_bilete(TEXT, 1, 2, ["scurt"])
 check(bilete[0].get("avertisment"), "gunoi -> fallback")
 
+# ---------- повтор запроса при ограничении частоты (429) ----------
+import importlib, types
+importlib.reload(I)   # вернуть настоящий apel_ai (выше он подменялся)
+pauze = []
+I.time = types.SimpleNamespace(sleep=lambda x: pauze.append(x))
+class R:
+    def __init__(self, code, text="", headers=None, js=None):
+        self.status_code, self.text, self.headers, self._js = code, text, headers or {}, js
+    def json(self):
+        if self._js is None: raise ValueError
+        return self._js
+raspunsuri = [R(429, "Too many requests"), R(429, "Too many requests", {"Retry-After": "20"}), R(200, "[]")]
+I.requests = types.SimpleNamespace(post=lambda *a, **k: raspunsuri.pop(0))
+check(I.apel_ai("x") == "[]" and len(pauze) == 2 and pauze[0] == 16 and pauze[1] == 20, f"429 -> pauza si repetare {pauze}")
+raspunsuri = [R(429), R(429), R(429)]
+pauze.clear()
+check(I.apel_ai("x") is None and len(pauze) == 2, "429 de 3 ori -> None")
+raspunsuri = [R(400, "bad")]
+check(I.apel_ai("x") is None and not raspunsuri, "400 nu se repeta")
+def cade(*a, **k): raise ConnectionError("fara net")
+I.requests = types.SimpleNamespace(post=cade)
+pauze.clear(); check(I.apel_ai("x") is None and len(pauze) == 2, "eroare retea -> repetari")
+raspunsuri = [R(200, "", js={"choices": [{"message": {"content": "salut"}}]})]
+I.requests = types.SimpleNamespace(post=lambda *a, **k: raspunsuri.pop(0))
+check(I.apel_ai("x") == "salut", "format OpenAI")
+
+# ---------- лимит бесплатного сервиса: 402 «Please wait 39 seconds» ----------
+pauze.clear()
+raspunsuri = [R(402, "Free limit reached: 1 reply every 45 seconds per IP. Please wait 39 seconds or get unlimited"), R(200, "ok")]
+I.requests = types.SimpleNamespace(post=lambda *a, **k: raspunsuri.pop(0))
+check(I.apel_ai("x") == "ok" and pauze == [41.0], f"402 -> asteapta {pauze}")
+pauze.clear()
+raspunsuri = [R(402, "Free limit reached"), R(200, "ok")]
+check(I.apel_ai("x") == "ok" and pauze == [45], f"402 fara numar -> 45s {pauze}")
+
+# ---------- мало запросов: 5 билетов x 5 вопросов = 25 вопросов -> 3 запроса, а не 5 ----------
+importlib.reload(I)
+cereri = []
+def ai_numara(prompt, **k):
+    cereri.append(1); return fals_ai(prompt)
+I.apel_ai = ai_numara
+b = I.genereaza_bilete(TEXT, 5, 5, ["unul", "multiplu", "adevarat_fals", "scurt", "deschis"])
+check(len(cereri) == 3 and all(len(x["intrebari"]) == 5 for x in b), f"3 cereri pentru 25 intrebari: {len(cereri)}")
+check(all("avertisment" not in x for x in b) and len({q["text"] for x in b for q in x["intrebari"]}) == 25, "25 intrebari unice")
+
+# ---------- проверка набора: все открытые ответы - одним запросом ----------
+cereri.clear()
+def ai_nota(prompt, **k):
+    cereri.append(1)
+    return json.dumps([{"id": 1, "nota": 9, "feedback": "Bine."}, {"id": 3, "nota": 4, "feedback": "Incomplet."}])
+I.apel_ai = ai_nota
+qs = [q1, qd, q3, {"tip": "deschis", "text": "Ce este memoria RAM?", "corect": "Memoria RAM stochează temporar datele și programele în execuție."}]
+rez = I.evalueaza_set(qs, ["1", "Sistemul de operare gestionează resursele", "fals", "Păstrează temporar date"])
+check(len(cereri) == 1, "un singur apel AI pentru doua raspunsuri deschise")
+check([r["nota"] for r in rez] == [10, 9, 10, 4] and not any(r["verificare_manuala"] for r in rez), f"note {[r['nota'] for r in rez]}")
+cereri.clear()
+rez = I.evalueaza_set([q1, q3], ["1", "fals"])
+check(len(cereri) == 0, "fara raspunsuri deschise -> fara AI")
+I.apel_ai = lambda *a, **k: None
+rez = I.evalueaza_set(qs, ["1", "Sistemul de operare gestionează resursele hardware și oferă servicii programelor", "fals", ""])
+check(rez[1]["verificare_manuala"] and rez[1]["nota"] >= 7 and rez[3]["nota"] == 0 and not rez[3]["verificare_manuala"], "AI cazut -> aproximativ + manual, gol = 0")
+
+# ---------- Groq / любой OpenAI-совместимый сервис через AI_API_KEY ----------
+import os as _os
+importlib.reload(I)
+I.time = types.SimpleNamespace(sleep=lambda x: pauze.append(x))
+vazut = {}
+def post_openai(url, json=None, headers=None, timeout=None):
+    vazut.update(url=url, headers=headers, corp=json)
+    return R(200, "", js={"choices": [{"message": {"content": "[1,2]"}}]})
+I.requests = types.SimpleNamespace(post=post_openai)
+_os.environ["AI_API_KEY"] = "gsk_test"
+check(I.apel_ai("x") == "[1,2]", "raspuns OpenAI")
+check(vazut["url"] == "https://api.groq.com/openai/v1/chat/completions" and vazut["headers"]["Authorization"] == "Bearer gsk_test", "url + cheie Groq")
+check(vazut["corp"]["model"] == "openai/gpt-oss-120b" and vazut["corp"]["reasoning_effort"] == "low" and vazut["corp"]["max_tokens"] == 5500, "model implicit + reasoning low")
+_os.environ.update(AI_BASE_URL="http://localhost:11434/v1/", AI_MODEL="qwen2.5")
+I.apel_ai("x")
+check(vazut["url"] == "http://localhost:11434/v1/chat/completions" and vazut["corp"]["model"] == "qwen2.5", "URL si model proprii (Ollama etc.)")
+# Groq: «Please try again in 7.5s» -> ждём 9.5 с
+pauze.clear()
+raspunsuri = [R(429, '{"error":{"message":"Rate limit reached. Please try again in 7.5s."}}'), R(200, "", js={"choices": [{"message": {"content": "ok"}}]})]
+I.requests = types.SimpleNamespace(post=lambda *a, **k: raspunsuri.pop(0))
+check(I.apel_ai("x") == "ok" and pauze == [9.5], f"Groq 429 pauza {pauze}")
+raspunsuri = [R(401, "Invalid API Key")]
+check(I.apel_ai("x") is None and not raspunsuri, "401 nu se repeta")
+# сервис не принимает reasoning_effort (400) -> повтор без него
+trimise = []
+def post_400(url, json=None, headers=None, timeout=None):
+    trimise.append(dict(json))
+    return R(400, "unknown field reasoning_effort") if "reasoning_effort" in json else R(200, "", js={"choices": [{"message": {"content": "ok"}}]})
+I.requests = types.SimpleNamespace(post=post_400)
+_os.environ["AI_MODEL"] = "openai/gpt-oss-120b"
+check(I.apel_ai("x") == "ok" and "reasoning_effort" not in trimise[-1] and len(trimise) == 2, "400 -> repeta fara reasoning_effort")
+for k in ("AI_API_KEY", "AI_BASE_URL", "AI_MODEL"): _os.environ.pop(k, None)
+
 print(f"OK: {ok_count} проверок пройдено")
