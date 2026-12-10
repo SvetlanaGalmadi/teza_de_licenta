@@ -12,13 +12,13 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import generate_password_hash, check_password_hash
 from db_config import get_db_connection
-from intrebari import (genereaza_bilete, evalueaza, normalizeaza_intrebare, publica_bilet,
-                       text_raspuns_corect, feedback_general as feedback_general_test, TIPURI)
+from intrebari import (genereaza_bilete, evalueaza_set, normalizeaza_intrebare, publica_bilet,
+                       text_raspuns_corect, feedback_general as feedback_general_test, TIPURI, msg)
 
 # Configurare aplicație
 app = Flask(__name__, static_folder='static', template_folder='templates')
 # Функции для шаблонов: nq() приводит вопрос (в т.ч. из старых тестов) к единому формату
-app.jinja_env.globals.update(nq=normalizeaza_intrebare, rc=text_raspuns_corect, tipuri_ro=TIPURI)
+app.jinja_env.globals.update(nq=normalizeaza_intrebare, rc=text_raspuns_corect, tipuri_ro=TIPURI, msg=msg)
 # В продакшене задайте SECRET_KEY через переменную окружения
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')
 
@@ -317,7 +317,8 @@ def creaza_test():
                     return "Textul extras este prea scurt. Verifică fișierul.", 400
                 
                 tipuri = request.form.getlist('tipuri')
-                bilete = genereaza_bilete(text, numar_bilete, numar_intrebari, tipuri, cod_acces_fn=cod_acces_bilet)
+                limbi = request.form.getlist('limbi')  # [] = язык файла; ['ro'], ['ru'] или оба = двуязычный тест
+                bilete = genereaza_bilete(text, numar_bilete, numar_intrebari, tipuri, cod_acces_fn=cod_acces_bilet, limbi=limbi)
                 
                 test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
                 
@@ -444,18 +445,18 @@ def trimite_raspunsuri():
     feedback_individual = []
     verificare_manuala = False
 
-    for i, q in enumerate(intrebari):
-        cheie = f'raspuns_{i}'
-        brut = request.form.getlist(cheie) if q['tip'] == 'multiplu' else request.form.get(cheie, '')
-        ev = evalueaza(q, brut)
+    brute = [request.form.getlist(f'raspuns_{i}') if q['tip'] == 'multiplu' else request.form.get(f'raspuns_{i}', '')
+             for i, q in enumerate(intrebari)]
+    limbi = bilet.get('limbi')
+    for i, ev in enumerate(evalueaza_set(intrebari, brute, limbi)):
         raspunsuri[f'Întrebarea {i+1}'] = ev['raspuns_text']
-        raspunsuri_brute[f'Întrebarea {i+1}'] = brut
+        raspunsuri_brute[f'Întrebarea {i+1}'] = brute[i]
         note_individuale.append(ev['nota'])
         feedback_individual.append(ev['feedback'])
         verificare_manuala = verificare_manuala or ev['verificare_manuala']
 
     media_finala = round(sum(note_individuale) / len(intrebari), 2) if intrebari else 0
-    feedback_general = feedback_general_test(media_finala, verificare_manuala)
+    feedback_general = feedback_general_test(media_finala, verificare_manuala, limbi)
 
     raspuns_data = {
         'id': f"raspuns_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
@@ -740,7 +741,7 @@ def exporta_bilete_pdf(test_id):
                 nq_ = normalizeaza_intrebare(intrebare)
                 opt_html = ''.join(f'<div style="margin-left:30px;">{"ABCDEF"[k]}) {o}</div>' for k, o in enumerate(nq_['optiuni']))
                 if nq_['tip'] == 'adevarat_fals':
-                    opt_html = '<div style="margin-left:30px;">☐ Adevărat &nbsp;&nbsp; ☐ Fals</div>'
+                    opt_html = f'<div style="margin-left:30px;">☐ {msg("adevarat", bilet.get("limbi"))} &nbsp;&nbsp; ☐ {msg("fals", bilet.get("limbi"))}</div>'
                 html += f'<div class="intrebare"><span class="intrebare-numar">{i}.</span><span class="intrebare-text">{nq_["text"]}</span>{opt_html}</div>'
         else:
             html += '<p style="color: #999; font-style: italic;">Nu există întrebări pentru acest bilet.</p>'

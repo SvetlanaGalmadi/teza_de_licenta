@@ -226,4 +226,50 @@ _os.environ["AI_MODEL"] = "openai/gpt-oss-120b"
 check(I.apel_ai("x") == "ok" and "reasoning_effort" not in trimise[-1] and len(trimise) == 2, "400 -> repeta fara reasoning_effort")
 for k in ("AI_API_KEY", "AI_BASE_URL", "AI_MODEL"): _os.environ.pop(k, None)
 
+# ---------- языки: RO / RU / двуязычный тест ----------
+importlib.reload(I)
+check(I.limba_principala("Что такое маршрутизатор? Это сетевое устройство.") == "ru" and I.limba_principala("Ce este un router? Este un dispozitiv de rețea.") == "ro", "limba principala")
+check(I.normalizeaza_limbi(["ru", "ro", "xx"]) == ["ro", "ru"] and I.normalizeaza_limbi([]) is None and I.normalizeaza_limbi(None) is None, "normalizeaza_limbi")
+qb = {"tip": "unul", "text": "Ce este un router? / Что такое маршрутизатор?", "optiuni": ["Router / Маршрутизатор", "Switch / Коммутатор", "Hub / Концентратор"], "corect": 0}
+check(I.valideaza_intrebare(qb, ["ro", "ru"]) and I.valideaza_intrebare(qb, None), "bilingv valid")
+check(I.valideaza_intrebare({**qb, "text": "Ce este un router în rețea?"}, ["ro", "ru"]) is None, "bilingv cere ambele limbi")
+check(I.valideaza_intrebare({**qb, "text": "Что такое маршрутизатор в сети?"}, ["ro"]) is None, "ro refuza rusa")
+check(I.valideaza_intrebare({**qb, "text": "Ce este un router în rețea?"}, ["ru"]) is None, "ru refuza romana")
+check(I.valideaza_intrebare({**qb, "text": "Что такое маршрутизатор в сети DNS?"}, ["ru"]) is not None, "ru accepta termeni latini")
+
+TEXT_RU = " ".join(f"Предложение номер {n} описывает важное понятие из области компьютерных сетей и устройств." for n in range(40))
+prompturi = []
+def ai_bilingv(prompt, **k):
+    prompturi.append(prompt)
+    import re as _r
+    tipuri = _r.findall(r'tip "(\w+)"', prompt); out = []
+    for n, tp in enumerate(tipuri):
+        # первый раз ИИ «забывает» язык (только русский) - код должен отклонить и спросить заново
+        rus_doar = len(prompturi) == 1
+        text = f"Вопрос номер {n} {'один' * (n + 1)} из материала?" + ("" if rus_doar else f" / Întrebarea numărul {n} {tp} din material?")
+        b = {"tip": tp, "text": text}
+        if tp == "unul": b.update(optiuni=["Маршрутизатор / Router", "Коммутатор / Switch", "Хаб / Hub"], corect=0)
+        elif tp == "multiplu": b.update(optiuni=["Один / Unu", "Два / Doi", "Три / Trei", "Четыре / Patru"], corect=[0, 2])
+        elif tp == "adevarat_fals": b.update(corect=True)
+        elif tp == "scurt": b.update(corect=["маршрутизатор", "ruter"])
+        else: b.update(corect="Эталонный ответ / Răspuns de referință pentru întrebare.")
+        out.append(b)
+    return json.dumps(out)
+I.apel_ai = ai_bilingv
+bl = I.genereaza_bilete(TEXT_RU, 1, 5, ["unul", "multiplu", "adevarat_fals", "scurt", "deschis"], limbi=["ro", "ru"])
+check(len(prompturi) == 2, f"prima varianta (doar rusa) respinsa, a doua acceptata: {len(prompturi)} cereri")
+check("TEST BILINGV" in prompturi[0] and "mai întâi rusă, apoi română" in prompturi[0], "promptul cere bilingv, principala = rusa")
+check(bl[0]["limbi"] == ["ro", "ru"] and all(" / " in q["text"] for q in bl[0]["intrebari"]), "bilet bilingv cu limbi")
+prompturi.clear()
+b2 = I.genereaza_bilete(TEXT_RU, 1, 3, ["unul"])
+check("TEST BILINGV" not in prompturi[0] and b2[0]["limbi"] == [], "fara limbi: limba fisierului")
+
+qr = {"tip": "scurt", "text": "Какое устройство соединяет сети? / Ce dispozitiv conectează rețele?", "corect": ["маршрутизатор", "ruter"]}
+check(I.evalueaza(qr, "Маршрутизатор")["nota"] == 10 and I.evalueaza(qr, "ruterul")["nota"] == 10, "scurt rusa/romana")
+check(I.evalueaza(qr, "коммутатор", limbi=["ru"])["feedback"].startswith("❌ Неверно. Правильный ответ: маршрутизатор / ruter"), "feedback rusa")
+check("Incorect" in I.evalueaza(qr, "x", limbi=["ro", "ru"])["feedback"] and "Неверно" in I.evalueaza(qr, "x", limbi=["ro", "ru"])["feedback"], "feedback bilingv")
+check(I.evalueaza(qr, "")["raspuns_text"] == "(fără răspuns)" and I.evalueaza(qr, "", limbi=["ru"])["raspuns_text"] == "(нет ответа)", "text fara raspuns pe limbi")
+check(I.text_raspuns_corect({"tip": "adevarat_fals", "corect": True}, ["ru"]) == "Верно", "AF rusa")
+check("rusă" in I._limba_feedback(["ru"]) and "română și rusă" in I._limba_feedback(["ro", "ru"]), "limba feedback AI")
+
 print(f"OK: {ok_count} проверок пройдено")
