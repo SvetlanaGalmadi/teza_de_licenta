@@ -10,3 +10,4 @@ psycopg2-binary==2.9.13
 PyPDF2
 python-docx
 requests
+Flask-WTF

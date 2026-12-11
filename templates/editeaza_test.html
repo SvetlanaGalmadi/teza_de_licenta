@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Editează întrebările</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .q-card { border-left: 3px solid #d9b382; padding: 15px; margin: 15px 0; background: #fcf9f5; }
+        .q-card textarea, .q-card input[type=text] { width: 100%; padding: 8px; box-sizing: border-box; margin: 4px 0; }
+        .opt-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+        .opt-row input[type=text] { flex: 1; }
+        .eroare { background: #fdecea; color: #c0392b; padding: 12px; border-radius: 8px; margin: 15px 0; }
+        .avert { background: #fef5e7; color: #b9770e; padding: 12px; border-radius: 8px; margin: 15px 0; }
+        .sterge { color: #c0392b; font-size: 0.9em; margin-top: 8px; display: block; }
+    </style>
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="header-left"><div class="logo"><a href="/"><img src="/static/Image/logo.png" alt="AcademIQ"></a></div></div>
+        <div class="header-right">
+            <div class="user-profile-dropdown">
+                <img src="/static/Image/prof.png" alt="Profile" class="profile-img">
+                <span>{{ nume }}</span>
+                <a href="/logout" class="logout-btn">Ieșire</a>
+            </div>
+        </div>
+    </header>
+
+    <main style="max-width: 1000px; margin: 50px auto; padding: 20px;">
+        <h1 style="color: #8b5e3c;">✏️ Editează întrebările</h1>
+        <p><strong>Test:</strong> {{ test.disciplina }} ({{ test.grupa }})</p>
+
+        {% if blocat %}
+        <div class="avert">Testul nu mai poate fi modificat: studenții l-au început sau l-au trimis.<br>
+        Тест уже начат студентами, вопросы менять нельзя.</div>
+        {% endif %}
+        {% if eroare %}<div class="eroare">⚠️ {{ eroare }}</div>{% endif %}
+
+        <form method="POST" action="/editeaza-test/{{ test_id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <fieldset style="border:none;padding:0;margin:0;" {{ 'disabled' if blocat }}>
+            {% for bilet in test.bilete %}
+            {% set b = loop.index0 %}
+            <div style="background: white; border-radius: 16px; padding: 20px; margin: 20px 0; border: 1px solid #ecd9c5;">
+                <h3 style="color: #8b5e3c;">{{ bilet.titlu }} (Cod: {{ bilet.cod_acces }})</h3>
+                {% if bilet.avertisment %}<div class="avert">⚠️ {{ bilet.avertisment }}</div>{% endif %}
+
+                {% for intrebare in bilet.intrebari %}
+                {% set i = loop.index0 %}
+                {% set q = nq(intrebare) %}
+                {% set p = 'b' ~ b ~ '_q' ~ i ~ '_' %}
+                <div class="q-card">
+                    <strong>❓ Întrebarea {{ i + 1 }}</strong> <small style="color:#8b7355;">({{ tipuri_ro[q.tip] }})</small>
+                    <textarea name="{{ p }}text" rows="2" required>{{ q.text }}</textarea>
+
+                    {% if q.tip == 'unul' %}
+                        <small>Variante (bifați răspunsul corect) / Варианты (отметьте верный):</small>
+                        {% for opt in q.optiuni %}
+                        <div class="opt-row">
+                            <input type="radio" name="{{ p }}corect" value="{{ loop.index0 }}" {{ 'checked' if q.corect == loop.index0 }}>
+                            <span>{{ 'ABCDEF'[loop.index0] }})</span>
+                            <input type="text" name="{{ p }}opt{{ loop.index0 }}" value="{{ opt }}" required>
+                        </div>
+                        {% endfor %}
+                    {% elif q.tip == 'multiplu' %}
+                        <small>Variante (bifați TOATE răspunsurile corecte, cel puțin 2) / Варианты (отметьте все верные, минимум 2):</small>
+                        {% for opt in q.optiuni %}
+                        <div class="opt-row">
+                            <input type="checkbox" name="{{ p }}corect" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in q.corect }}>
+                            <span>{{ 'ABCDEF'[loop.index0] }})</span>
+                            <input type="text" name="{{ p }}opt{{ loop.index0 }}" value="{{ opt }}" required>
+                        </div>
+                        {% endfor %}
+                    {% elif q.tip == 'adevarat_fals' %}
+                        <label><input type="radio" name="{{ p }}corect" value="adevarat" {{ 'checked' if q.corect == true }}> Adevărat / Верно</label>
+                        &nbsp;&nbsp;
+                        <label><input type="radio" name="{{ p }}corect" value="fals" {{ 'checked' if q.corect == false }}> Fals / Неверно</label>
+                    {% elif q.tip == 'scurt' %}
+                        <small>Răspunsuri acceptate, câte unul pe rând / Допустимые ответы, по одному в строке:</small>
+                        <textarea name="{{ p }}corect" rows="3" required>{{ q.corect | join('\n') }}</textarea>
+                    {% else %}
+                        <small>Răspuns de referință / Эталонный ответ:</small>
+                        <textarea name="{{ p }}corect" rows="3" required>{{ q.corect }}</textarea>
+                    {% endif %}
+
+                    <small>Explicație (opțional) / Пояснение:</small>
+                    <input type="text" name="{{ p }}explicatie" value="{{ q.explicatie }}">
+                    <label class="sterge"><input type="checkbox" name="{{ p }}sterge" value="1"> 🗑️ Șterge această întrebare</label>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            </fieldset>
+
+            <div style="text-align: center; margin-top: 30px;">
+                {% if not blocat %}<button type="submit" class="primary-btn">💾 Salvează modificările</button>{% endif %}
+                <a href="/raspunsuri-corecte/{{ test_id }}" class="secondary-btn">← Înapoi</a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

@@ -300,10 +300,10 @@ def extrage_json(text):
 # ======================================================================
 # Проверка того, что сгенерировал ИИ
 # ======================================================================
-def valideaza_intrebare(raw, limbi=None):
+def valideaza_intrebare(raw, limbi=None, amesteca=True):
     """Возвращает вопрос в каноническом формате или None, если ИИ ошибся (любая ошибка формата = отказ)."""
     try:
-        return _valideaza(raw, limbi)
+        return _valideaza(raw, limbi, amesteca)
     except Exception as e:
         print(f"Intrebare respinsa ({type(e).__name__}): {e}")
         return None
@@ -323,7 +323,7 @@ def _limba_ok(text, limbi):
     return chir >= 3 and lat >= 3
 
 
-def _valideaza(raw, limbi=None):
+def _valideaza(raw, limbi=None, amesteca=True):
     if not isinstance(raw, dict):
         return None
     tip = raw.get("tip")
@@ -362,7 +362,8 @@ def _valideaza(raw, limbi=None):
                 return None
         # Перемешиваем варианты (ИИ часто ставит верный ответ первым)
         perm = list(range(n))
-        random.shuffle(perm)
+        if amesteca:
+            random.shuffle(perm)
         q["optiuni"] = [opt[p] for p in perm]
         nou = {vechi: nou for nou, vechi in enumerate(perm)}
         mapate = sorted(nou[i] for i in corecte)

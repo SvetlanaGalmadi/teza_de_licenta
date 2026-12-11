@@ -44,6 +44,7 @@
         </div>
 
         <form action="/salveaza-corectare/{{ raspuns.id }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% set intrebari_list = raspuns.raspunsuri.items() if raspuns.raspunsuri else [] %}
             {% for key, value in intrebari_list %}
             <div class="intrebare-card">

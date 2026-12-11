@@ -178,6 +178,7 @@
             <p>Ești sigur că vrei să ștergi testul <span id="numeTest"></span>?</p>
             <p class="warning">Această acțiune este ireversibilă!</p>
             <form id="deleteForm" method="POST" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-actions">
                     <button type="button" class="cancel-btn" onclick="inchideModal()">Anulează</button>
                     <button type="submit" class="confirm-delete-btn">Șterge</button>

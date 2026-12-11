@@ -9,6 +9,7 @@ try:
     cur.execute("DROP TABLE IF EXISTS users CASCADE;")
     cur.execute("DROP TABLE IF EXISTS tests CASCADE;")
 
+    # parola VARCHAR(255): хеш пароля длиннее 100 символов
     cur.execute("""
     CREATE TABLE users (
         email VARCHAR(120) PRIMARY KEY,
@@ -32,7 +33,9 @@ try:
         bilete JSONB NOT NULL,
         fisier_sursa VARCHAR(255),
         data_creare VARCHAR(50),
-        raspunsuri JSONB DEFAULT '[]'::jsonb
+        raspunsuri JSONB DEFAULT '[]'::jsonb,
+        incercari_max INTEGER DEFAULT 1,
+        sesiuni JSONB DEFAULT '{}'::jsonb
     );
     """)
 

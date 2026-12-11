@@ -39,6 +39,7 @@
         </div>
 
         <form action="/creaza_test" method="POST" enctype="multipart/form-data" class="create-test-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-section">
                 <div class="form-group">
                     <label for="disciplina">Denumirea disciplinei:</label>
@@ -82,6 +83,11 @@
                 <div class="form-group">
                     <label for="timp_limita">Timp limită (minute):</label>
                     <input type="number" id="timp_limita" name="timp_limita" value="60" min="5" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="incercari_max">Număr de încercări / Число попыток:</label>
+                    <input type="number" id="incercari_max" name="incercari_max" value="1" min="1" max="10" required>
                 </div>
             </div>
 

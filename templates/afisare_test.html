@@ -41,6 +41,7 @@
         </div>
 
         <form action="/trimite-raspunsuri" method="POST" class="test-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="test_id" value="{{ test_id }}">
             <input type="hidden" name="bilet_id" value="{{ bilet.id }}">
             
@@ -106,11 +107,7 @@
         }
         
         window.onload = function() {
-            {% if test.timp_limita %}
-            startTimer({{ test.timp_limita * 60 }});
-            {% else %}
-            startTimer(3600);
-            {% endif %}
+            startTimer({{ ramas_secunde|default(3600) }});   // оставшееся время считает сервер
         };
     </script>
 </body>

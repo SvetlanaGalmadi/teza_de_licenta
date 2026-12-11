@@ -41,6 +41,7 @@
 
         <div class="acces-test-box">
             <form action="/acceseaza-test" method="POST" class="acces-test-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="cod_acces">Cod de acces:</label>
                     <input type="text" id="cod_acces" name="cod_acces" required 

@@ -40,6 +40,9 @@
                 <button class="view-corecte-btn" onclick="location.href='/raspunsuri-corecte/{{ test_id }}'">
                     📚 Răspunsuri corecte
                 </button>
+                <button class="view-corecte-btn" onclick="location.href='/editeaza-test/{{ test_id }}'">
+                    ✏️ Editează întrebările
+                </button>
                 <button class="delete-test-header-btn" onclick="confirmStergere('{{ test_id }}', '{{ test.disciplina }}')">
                     <span class="delete-icon">🗑️</span> Șterge test
                 </button>
@@ -209,6 +212,7 @@
             <p class="warning">Această acțiune este ireversibilă! Toate răspunsurile vor fi pierdute.</p>
             
             <form id="deleteForm" method="POST" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-actions">
                     <button type="button" class="cancel-btn" onclick="inchideModal()">Anulează</button>
                     <button type="submit" class="confirm-delete-btn">Șterge</button>

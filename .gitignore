@@ -5,3 +5,4 @@ venv/
 .env
 uploads/*
 !uploads/.gitkeep
+.secret_key

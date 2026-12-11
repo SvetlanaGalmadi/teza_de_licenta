@@ -1,9 +1,13 @@
 from flask import Flask, render_template, request, redirect, url_for, session, send_from_directory, flash, send_file
 import os
 import random
+import secrets
 import string
+import uuid
 from datetime import datetime
 from werkzeug.utils import secure_filename
+from markupsafe import escape
+from flask_wtf.csrf import CSRFProtect, CSRFError
 import PyPDF2
 import docx
 import json
@@ -12,15 +16,56 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import generate_password_hash, check_password_hash
 from db_config import get_db_connection
-from intrebari import (genereaza_bilete, evalueaza_set, normalizeaza_intrebare, publica_bilet,
+import copy
+from incercari import porneste, valideaza_trimitere, secunde_ramase
+from intrebari import (genereaza_bilete, evalueaza_set, valideaza_intrebare, normalizeaza_intrebare, publica_bilet,
                        text_raspuns_corect, feedback_general as feedback_general_test, TIPURI, msg)
 
 # Configurare aplicație
 app = Flask(__name__, static_folder='static', template_folder='templates')
 # Функции для шаблонов: nq() приводит вопрос (в т.ч. из старых тестов) к единому формату
 app.jinja_env.globals.update(nq=normalizeaza_intrebare, rc=text_raspuns_corect, tipuri_ro=TIPURI, msg=msg)
-# В продакшене задайте SECRET_KEY через переменную окружения
-app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')
+def _cheie_secreta():
+    """SECRET_KEY из переменной окружения; если не задан - создаётся один раз и хранится в файле .secret_key
+    (он в .gitignore, поэтому в репозиторий не попадает)."""
+    k = os.environ.get('SECRET_KEY', '').strip()
+    if k:
+        return k
+    cale = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.secret_key')
+    try:
+        with open(cale, encoding='utf-8') as f:
+            k = f.read().strip()
+        if k:
+            return k
+    except OSError:
+        pass
+    k = secrets.token_hex(32)
+    try:
+        with open(cale, 'w', encoding='utf-8') as f:
+            f.write(k)
+    except OSError:
+        pass
+    return k
+
+
+app.secret_key = _cheie_secreta()
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+# Токен CSRF живёт, пока жива сессия: студент может решать тест дольше часа и не должен потерять ответы
+app.config['WTF_CSRF_TIME_LIMIT'] = None
+csrf = CSRFProtect(app)
+
+
+@app.errorhandler(CSRFError)
+def eroare_csrf(e):
+    return ("Sesiunea a expirat sau cererea nu este validă. Reîncărcați pagina și încercați din nou. / "
+            "Сессия истекла или запрос недействителен. Обновите страницу и повторите."), 400
+
+
+def esc(valoare):
+    """Экранирование значений, которые вставляются в HTML-строки (экспорт в PDF)."""
+    return str(escape(valoare))
+
 
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'doc', 'docx'}
@@ -55,11 +100,15 @@ def init_db():
         bilete JSONB NOT NULL,
         fisier_sursa VARCHAR(255),
         data_creare VARCHAR(50),
-        raspunsuri JSONB DEFAULT '[]'::jsonb
+        raspunsuri JSONB DEFAULT '[]'::jsonb,
+        incercari_max INTEGER DEFAULT 1,
+        sesiuni JSONB DEFAULT '{}'::jsonb
     );
     """)
     # Миграция: хеш пароля длиннее 100 символов
     cur.execute("ALTER TABLE users ALTER COLUMN parola TYPE VARCHAR(255);")
+    cur.execute("ALTER TABLE tests ADD COLUMN IF NOT EXISTS incercari_max INTEGER DEFAULT 1;")
+    cur.execute("ALTER TABLE tests ADD COLUMN IF NOT EXISTS sesiuni JSONB DEFAULT '{}'::jsonb;")
     conn.commit()
     cur.close()
     conn.close()
@@ -183,7 +232,7 @@ def profesor_dashboard():
     
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests")
+    cur.execute("SELECT * FROM tests WHERE profesor = %s", (session['email'],))
     teste_rows = cur.fetchall()
     
     teste_db = {row['id']: dict(row) for row in teste_rows}
@@ -227,7 +276,7 @@ def statistici_avansate():
     
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests")
+    cur.execute("SELECT * FROM tests WHERE profesor = %s", (session['email'],))
     teste_db = {row['id']: dict(row) for row in cur.fetchall()}
     cur.close()
     conn.close()
@@ -300,6 +349,7 @@ def creaza_test():
             cod_acces = request.form['cod_acces']
             numar_bilete = int(request.form.get('numar_bilete', 5))
             timp_limita = int(request.form.get('timp_limita', 60))
+            incercari_max = max(1, min(int(request.form.get('incercari_max', 1) or 1), 10))
             numar_intrebari = int(request.form.get('numar_intrebari', 5))
             
             file = request.files['fisier_teme']
@@ -320,17 +370,17 @@ def creaza_test():
                 limbi = request.form.getlist('limbi')  # [] = язык файла; ['ro'], ['ru'] или оба = двуязычный тест
                 bilete = genereaza_bilete(text, numar_bilete, numar_intrebari, tipuri, cod_acces_fn=cod_acces_bilet, limbi=limbi)
                 
-                test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+                test_id = f"test_{uuid.uuid4().hex[:16]}"
                 
                 conn = get_db_connection()
                 cur = conn.cursor()
                 cur.execute("""
-                    INSERT INTO tests (id, disciplina, data_deschidere, data_inchidere, grupa, cod_acces, timp_limita, profesor, profesor_nume, bilete, fisier_sursa, data_creare, raspunsuri)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    INSERT INTO tests (id, disciplina, data_deschidere, data_inchidere, grupa, cod_acces, timp_limita, profesor, profesor_nume, bilete, fisier_sursa, data_creare, raspunsuri, incercari_max)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """, (
                     test_id, disciplina, data_deschidere, data_inchidere, grupa, cod_acces, timp_limita, 
                     session['email'], session['nume'], json.dumps(bilete), saved_filename, 
-                    datetime.now().strftime("%Y-%m-%d %H:%M:%S"), json.dumps([])
+                    datetime.now().strftime("%Y-%m-%d %H:%M:%S"), json.dumps([]), incercari_max
                 ))
                 conn.commit()
                 cur.close()
@@ -349,7 +399,7 @@ def creaza_test():
 
 @app.route('/test_creat_succes/<test_id>')
 def test_creat_succes(test_id):
-    if 'email' not in session: 
+    if 'email' not in session or session['rol'] != 'profesor': 
         return redirect(url_for('login_page'))
     
     conn = get_db_connection()
@@ -359,7 +409,7 @@ def test_creat_succes(test_id):
     cur.close()
     conn.close()
     
-    if test:
+    if test and test['profesor'] == session['email']:
         return render_template('test_success.html', test=dict(test), test_id=test_id, nume=session['nume'])
     return "Testul nu a fost găsit", 404
 
@@ -378,26 +428,45 @@ def acceseaza_test():
     
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests WHERE cod_acces = %s", (cod_acces,))
+    cur.execute("SELECT * FROM tests WHERE cod_acces = %s FOR UPDATE", (cod_acces,))
     test = cur.fetchone()
+    
+    if not test:
+        cur.close()
+        conn.close()
+        return "Cod de acces invalid", 404
+
+    test = dict(test)
+    now = datetime.now()
+    try:
+        data_deschidere = datetime.fromisoformat(test['data_deschidere'].replace('T', ' '))
+        data_inchidere = datetime.fromisoformat(test['data_inchidere'].replace('T', ' '))
+    except (TypeError, ValueError, KeyError):
+        data_deschidere = data_inchidere = None
+    if data_deschidere and now < data_deschidere:
+        cur.close(); conn.close()
+        return "Testul nu este încă disponibil", 400
+    if data_inchidere and now > data_inchidere:
+        cur.close(); conn.close()
+        return "Testul a expirat", 400
+
+    # Попытки и время ведёт сервер: тот же билет и оставшееся время при повторном входе, лимит попыток
+    sesiuni = test.get('sesiuni') or {}
+    status, incercare = porneste(sesiuni, session['email'], test['bilete'],
+                                 test.get('incercari_max') or 1, test.get('timp_limita'), now)
+    if status == 'epuizat':
+        cur.close(); conn.close()
+        return "Ai epuizat numărul de încercări permise pentru acest test. / Вы исчерпали число разрешённых попыток.", 403
+    if status == 'nou':
+        cur.execute("UPDATE tests SET sesiuni = %s WHERE id = %s", (json.dumps(sesiuni), test['id']))
+        conn.commit()
     cur.close()
     conn.close()
-    
-    if test:
-        test = dict(test)
-        now = datetime.now()
-        try:
-            data_deschidere = datetime.fromisoformat(test['data_deschidere'].replace('T', ' '))
-            data_inchidere = datetime.fromisoformat(test['data_inchidere'].replace('T', ' '))
-            if now < data_deschidere: return "Testul nu este încă disponibil", 400
-            if now > data_inchidere: return "Testul a expirat", 400
-        except: pass
-        
-        bilet = random.choice(test['bilete'])
-        session['test_curent'] = {'test_id': test['id'], 'bilet_id': bilet['id'], 'start_time': datetime.now().isoformat()}
-        return render_template('afisare_test.html', test=test, bilet=publica_bilet(bilet), test_id=test['id'], nume=session['nume'])
-        
-    return "Cod de acces invalid", 404
+
+    bilet = next(b for b in test['bilete'] if b['id'] == incercare['bilet_id'])
+    ramas = max(1, secunde_ramase(incercare, test.get('timp_limita'), now))
+    return render_template('afisare_test.html', test=test, bilet=publica_bilet(bilet), test_id=test['id'],
+                           nume=session['nume'], ramas_secunde=ramas)
 
 def get_feedback_by_grade(nota):
     if nota >= 9.5: return "🌟 Foarte bine! Răspunsul este complet, clar și bine structurat. Ai acoperit toate cerințele."
@@ -412,31 +481,33 @@ def trimite_raspunsuri():
     if 'email' not in session or session['rol'] != 'student':
         return redirect(url_for('login_page'))
     
-    test_id = request.form['test_id']
-    bilet_id = request.form['bilet_id']
+    test_id = request.form.get('test_id', '')
     
+    # Шаг 1 (короткая блокировка строки теста): есть ли активная попытка и не вышло ли время.
+    # Билет берём из записи сервера, а не из формы: подменить его в браузере нельзя.
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests WHERE id = %s", (test_id,))
+    cur.execute("SELECT * FROM tests WHERE id = %s FOR UPDATE", (test_id,))
     test = cur.fetchone()
-    
     if not test:
-        cur.close()
-        conn.close()
+        cur.close(); conn.close()
         return "Testul nu a fost găsit", 404
-        
     test = dict(test)
-    
-    bilet = None
-    for b in test['bilete']:
-        if b['id'] == bilet_id:
-            bilet = b
-            break
-    
+
+    sesiuni = test.get('sesiuni') or {}
+    ok, motiv, incercare = valideaza_trimitere(sesiuni, session['email'], test.get('timp_limita'), datetime.now())
+    if not ok:
+        cur.close(); conn.close()
+        return motiv, 403
+    bilet_id = incercare['bilet_id']
+    bilet = next((b for b in test['bilete'] if b['id'] == bilet_id), None)
     if not bilet:
-        cur.close()
-        conn.close()
+        cur.close(); conn.close()
         return "Biletul nu a fost găsit", 404
+    cur.execute("UPDATE tests SET sesiuni = %s WHERE id = %s", (json.dumps(sesiuni), test_id))
+    conn.commit()   # попытка отмечена как отправленная: повторная отправка невозможна
+    cur.close()
+    conn.close()
     
     intrebari = [normalizeaza_intrebare(q) for q in bilet['intrebari']]
     raspunsuri = {}          # читаемые ответы студента (для страниц просмотра)
@@ -459,7 +530,7 @@ def trimite_raspunsuri():
     feedback_general = feedback_general_test(media_finala, verificare_manuala, limbi)
 
     raspuns_data = {
-        'id': f"raspuns_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
+        'id': f"raspuns_{uuid.uuid4().hex[:16]}",
         'test_id': test_id,
         'bilet_id': bilet_id,
         'bilet_titlu': bilet['titlu'],
@@ -477,7 +548,12 @@ def trimite_raspunsuri():
         'corectat_automat': True
     }
     
-    raspunsuri_lista = test.get('raspunsuri', [])
+    # Шаг 3: записываем результат под блокировкой строки, чтобы одновременные отправки не затирали друг друга
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT raspunsuri FROM tests WHERE id = %s FOR UPDATE", (test_id,))
+    rand = cur.fetchone()
+    raspunsuri_lista = (rand or {}).get('raspunsuri') or []
     if not isinstance(raspunsuri_lista, list): raspunsuri_lista = []
     raspunsuri_lista.append(raspuns_data)
     
@@ -539,7 +615,7 @@ def detalii_test(test_id):
     cur.close()
     conn.close()
     
-    if not test: return "Testul nu a fost găsit", 404
+    if not test or test['profesor'] != session['email']: return "Testul nu a fost găsit", 404
     test = dict(test)
     
     total_studenti = len(test.get('raspunsuri', []))
@@ -557,10 +633,10 @@ def sterge_test(test_id):
         
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT fisier_sursa FROM tests WHERE id = %s", (test_id,))
+    cur.execute("SELECT fisier_sursa, profesor FROM tests WHERE id = %s", (test_id,))
     test = cur.fetchone()
     
-    if test:
+    if test and test['profesor'] == session['email']:
         if test['fisier_sursa']:
             fp = os.path.join(app.config['UPLOAD_FOLDER'], test['fisier_sursa'])
             if os.path.exists(fp): os.remove(fp)
@@ -582,7 +658,7 @@ def corecteaza_raspuns(raspuns_id):
         
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests")
+    cur.execute("SELECT * FROM tests WHERE profesor = %s", (session['email'],))
     for row in cur.fetchall():
         test = dict(row)
         for raspuns in test.get('raspunsuri', []):
@@ -603,7 +679,7 @@ def salveaza_corectare(raspuns_id):
         
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM tests")
+    cur.execute("SELECT * FROM tests WHERE profesor = %s", (session['email'],))
     
     for row in cur.fetchall():
         test = dict(row)
@@ -647,7 +723,7 @@ def raspunsuri_corecte(test_id):
     cur.close()
     conn.close()
     
-    if test:
+    if test and test['profesor'] == session['email']:
         return render_template('raspuns_corect.html', test=dict(test), test_id=test_id, nume=session['nume'])
     return "Testul nu a fost găsit", 404
 
@@ -658,12 +734,12 @@ def vezi_document(test_id):
     
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT fisier_sursa FROM tests WHERE id = %s", (test_id,))
+    cur.execute("SELECT fisier_sursa, profesor FROM tests WHERE id = %s", (test_id,))
     test = cur.fetchone()
     cur.close()
     conn.close()
     
-    if not test: return "Testul nu a fost găsit", 404
+    if not test or test['profesor'] != session['email']: return "Testul nu a fost găsit", 404
     if not test['fisier_sursa']: return "Documentul nu a fost găsit", 404
     
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], test['fisier_sursa'])
@@ -684,14 +760,14 @@ def exporta_bilete_pdf(test_id):
     cur.close()
     conn.close()
     
-    if not test: return "Testul nu a fost găsit", 404
+    if not test or test['profesor'] != session['email']: return "Testul nu a fost găsit", 404
     test = dict(test)
     
     html = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Bilete - {test['disciplina']}</title>
+    <title>Bilete - {esc(test['disciplina'])}</title>
     <style>
         body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; line-height: 1.6; color: #333; }}
         h1 {{ color: #8b5e3c; text-align: center; margin-bottom: 20px; font-size: 28px; border-bottom: 3px solid #d9b382; display: inline-block; width: auto; padding-bottom: 10px; }}
@@ -721,9 +797,9 @@ def exporta_bilete_pdf(test_id):
     </div>
     <div class="header"><h1>📚 Bilete de examen</h1></div>
     <div class="info">
-        <p><strong>📖 Disciplina:</strong> {test['disciplina']}</p>
-        <p><strong>👥 Grupa:</strong> {test['grupa']}</p>
-        <p><strong>🔑 Cod acces:</strong> <code style="background: #f0e0d0; padding: 3px 8px; border-radius: 5px;">{test['cod_acces']}</code></p>
+        <p><strong>📖 Disciplina:</strong> {esc(test['disciplina'])}</p>
+        <p><strong>👥 Grupa:</strong> {esc(test['grupa'])}</p>
+        <p><strong>🔑 Cod acces:</strong> <code style="background: #f0e0d0; padding: 3px 8px; border-radius: 5px;">{esc(test['cod_acces'])}</code></p>
         <p><strong>⏱️ Timp limită:</strong> {test['timp_limita']} minute</p>
         <p><strong>📅 Data generării:</strong> {datetime.now().strftime('%d.%m.%Y %H:%M')}</p>
     </div>
@@ -733,16 +809,16 @@ def exporta_bilete_pdf(test_id):
     for idx, bilet in enumerate(test['bilete'], 1):
         html += f"""
     <div class="bilet">
-        <div class="bilet-header"><h3>🎫 Biletul {idx}</h3><span class="bilet-cod">Cod: {bilet['cod_acces']}</span></div>
+        <div class="bilet-header"><h3>🎫 Biletul {idx}</h3><span class="bilet-cod">Cod: {esc(bilet['cod_acces'])}</span></div>
         <div class="intrebari">
         """
         if bilet.get('intrebari'):
             for i, intrebare in enumerate(bilet['intrebari'], 1):
                 nq_ = normalizeaza_intrebare(intrebare)
-                opt_html = ''.join(f'<div style="margin-left:30px;">{"ABCDEF"[k]}) {o}</div>' for k, o in enumerate(nq_['optiuni']))
+                opt_html = ''.join(f'<div style="margin-left:30px;">{"ABCDEF"[k]}) {esc(o)}</div>' for k, o in enumerate(nq_['optiuni']))
                 if nq_['tip'] == 'adevarat_fals':
                     opt_html = f'<div style="margin-left:30px;">☐ {msg("adevarat", bilet.get("limbi"))} &nbsp;&nbsp; ☐ {msg("fals", bilet.get("limbi"))}</div>'
-                html += f'<div class="intrebare"><span class="intrebare-numar">{i}.</span><span class="intrebare-text">{nq_["text"]}</span>{opt_html}</div>'
+                html += f'<div class="intrebare"><span class="intrebare-numar">{i}.</span><span class="intrebare-text">{esc(nq_["text"])}</span>{opt_html}</div>'
         else:
             html += '<p style="color: #999; font-style: italic;">Nu există întrebări pentru acest bilet.</p>'
         html += "</div></div>"
@@ -765,14 +841,14 @@ def exporta_raspunsuri_pdf(test_id):
     cur.close()
     conn.close()
     
-    if not test: return "Testul nu a fost găsit", 404
+    if not test or test['profesor'] != session['email']: return "Testul nu a fost găsit", 404
     test = dict(test)
     
     html = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Răspunsuri - {test['disciplina']}</title>
+    <title>Răspunsuri - {esc(test['disciplina'])}</title>
     <style>
         body {{ font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }}
         h1 {{ color: #8b5e3c; text-align: center; margin-bottom: 20px; }}
@@ -795,7 +871,7 @@ def exporta_raspunsuri_pdf(test_id):
         <button class="btn" onclick="window.history.back()">◀ Înapoi</button>
     </div>
     <h1>📊 Răspunsurile studenților</h1>
-    <p><strong>Test:</strong> {test['disciplina']} | <strong>Grupa:</strong> {test['grupa']}</p>
+    <p><strong>Test:</strong> {esc(test['disciplina'])} | <strong>Grupa:</strong> {esc(test['grupa'])}</p>
     <p><strong>Data generării:</strong> {datetime.now().strftime('%d.%m.%Y %H:%M')}</p>
     <p><strong>Total răspunsuri:</strong> {len(test.get('raspunsuri', []))}</p>
     <hr>
@@ -813,11 +889,11 @@ def exporta_raspunsuri_pdf(test_id):
             html += f"""
                 <tr>
                     <td style="text-align: center;">{idx}</td>
-                    <td>{r.get('nume_student', 'N/A')}</td>
-                    <td>{r.get('email_student', 'N/A')}</td>
-                    <td>{r.get('bilet_titlu', 'N/A')}</td>
-                    <td>{r.get('data_trimitere', 'N/A')}</td>
-                    <td class="nota" style="text-align: center;">{r.get('nota', 'N/A')}</td>
+                    <td>{esc(r.get('nume_student', 'N/A'))}</td>
+                    <td>{esc(r.get('email_student', 'N/A'))}</td>
+                    <td>{esc(r.get('bilet_titlu', 'N/A'))}</td>
+                    <td>{esc(r.get('data_trimitere', 'N/A'))}</td>
+                    <td class="nota" style="text-align: center;">{esc(r.get('nota', 'N/A'))}</td>
                 </tr>
             """
         html += "</tbody></table>"
@@ -843,6 +919,82 @@ def exporta_raspunsuri_pdf(test_id):
     """
     return html
 
+# ========== РЕДАКТИРОВАНИЕ ВОПРОСОВ ПРЕПОДАВАТЕЛЕМ ==========
+def _citeste_bilete_din_formular(form, bilete):
+    """Собирает вопросы из формы редактирования; бросает ValueError, если вопрос некорректен."""
+    rezultat = []
+    for b, bilet in enumerate(bilete):
+        noi = []
+        for i, q in enumerate(bilet['intrebari']):
+            q = normalizeaza_intrebare(q)
+            p = f"b{b}_q{i}_"
+            if form.get(p + "sterge"):
+                continue
+            tip = q['tip']
+            raw = {"tip": tip, "text": form.get(p + "text", "").strip(), "explicatie": form.get(p + "explicatie", "").strip()}
+            if tip in ('unul', 'multiplu'):
+                optiuni, k = [], 0
+                while f"{p}opt{k}" in form:
+                    optiuni.append(form[f"{p}opt{k}"].strip())
+                    k += 1
+                raw["optiuni"] = optiuni
+                alese = form.getlist(p + "corect")
+                raw["corect"] = (alese[0] if alese else None) if tip == 'unul' else alese
+            elif tip == 'adevarat_fals':
+                raw["corect"] = form.get(p + "corect")
+            elif tip == 'scurt':
+                raw["corect"] = [l.strip() for l in form.get(p + "corect", "").splitlines() if l.strip()]
+            else:
+                raw["corect"] = form.get(p + "corect", "").strip()
+            valid = valideaza_intrebare(raw, None, amesteca=False)
+            if not valid:
+                raise ValueError(f"Biletul {b + 1}, întrebarea {i + 1}: date incomplete sau incorecte. "
+                                 "Verificați textul, toate variantele și răspunsul corect.")
+            noi.append(valid)
+        if not noi:
+            raise ValueError(f"Biletul {b + 1} trebuie să conțină cel puțin o întrebare.")
+        nou = {**bilet, 'intrebari': noi}
+        nou.pop('avertisment', None)   # преподаватель проверил вопросы
+        rezultat.append(nou)
+    return rezultat
+
+
+@app.route('/editeaza-test/<test_id>', methods=['GET', 'POST'])
+def editeaza_test(test_id):
+    if 'email' not in session or session['rol'] != 'profesor':
+        return redirect(url_for('login_page'))
+
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT * FROM tests WHERE id = %s FOR UPDATE", (test_id,))
+    test = cur.fetchone()
+    if not test or test['profesor'] != session['email']:
+        cur.close(); conn.close()
+        return "Testul nu a fost găsit", 404
+    test = dict(test)
+    # После начала тестирования вопросы менять нельзя: ответы студентов привязаны к ним
+    blocat = bool(test.get('raspunsuri') or test.get('sesiuni'))
+    eroare = None
+
+    if request.method == 'POST':
+        if blocat:
+            cur.close(); conn.close()
+            return "Testul nu mai poate fi modificat: studenții l-au început. / Тест уже начат студентами, вопросы менять нельзя.", 403
+        try:
+            bilete_noi = _citeste_bilete_din_formular(request.form, copy.deepcopy(test['bilete']))
+        except ValueError as e:
+            eroare = str(e)
+        else:
+            cur.execute("UPDATE tests SET bilete = %s WHERE id = %s", (json.dumps(bilete_noi), test_id))
+            conn.commit()
+            cur.close(); conn.close()
+            return redirect(url_for('raspunsuri_corecte', test_id=test_id))
+
+    cur.close()
+    conn.close()
+    return render_template('editeaza_test.html', test=test, test_id=test_id, nume=session['nume'], blocat=blocat, eroare=eroare)
+
+
 @app.route('/logout')
 def logout():
     session.clear()
@@ -853,4 +1005,4 @@ if __name__ == '__main__':
     print("🚀 Aplicație AcademIQ cu PostgreSQL pornită!")
     print("📍 Accesează: http://127.0.0.1:5000")
     print("=" * 50)
-    app.run(debug=os.environ.get('FLASK_DEBUG', '1') == '1')
+    app.run(debug=os.environ.get('FLASK_DEBUG', '0') == '1')
