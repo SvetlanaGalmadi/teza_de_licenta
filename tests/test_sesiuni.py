@@ -1,10 +1,10 @@
 """Серверный контроль времени и попыток, редактирование вопросов преподавателем.
-Запуск из папки проекта: py test_sesiuni.py   (база данных и ИИ не нужны - подменяются)
+Запуск: py tests/test_sesiuni.py   (база данных и ИИ не нужны - подменяются)
 """
 import copy
 import sys, json, re, io, copy
 import os
-Q = os.path.dirname(os.path.abspath(__file__))
+Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень проекта
 sys.path.insert(0, Q)
 os.chdir(Q)
 
@@ -31,7 +31,7 @@ def fals_ai(prompt, **k):
     return json.dumps(out)
 I.apel_ai=fals_ai
 
-import Autentificare as A
+import app as A
 import tempfile
 A.app.config["UPLOAD_FOLDER"]=tempfile.mkdtemp()   # тестовые файлы не попадают в вашу папку uploads
 A.app.config["TESTING"]=True

@@ -1,9 +1,9 @@
 """Проверка безопасности: доступ к чужим тестам, XSS, CSRF, случайные ID.
-Запуск из папки проекта: py test_securitate.py   (база данных и ИИ не нужны - подменяются)
+Запуск: py tests/test_securitate.py   (база данных и ИИ не нужны - подменяются)
 """
 import sys, json, re, io, copy
 import os
-Q = os.path.dirname(os.path.abspath(__file__))
+Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень проекта
 sys.path.insert(0, Q)
 os.chdir(Q)
 
@@ -30,7 +30,7 @@ def fals_ai(prompt, **k):
     return json.dumps(out)
 I.apel_ai=fals_ai
 
-import Autentificare as A
+import app as A
 import tempfile
 A.app.config["UPLOAD_FOLDER"]=tempfile.mkdtemp()   # тестовые файлы не попадают в вашу папку uploads
 A.app.config["TESTING"]=True
@@ -115,7 +115,7 @@ check(A.app.config["WTF_CSRF_TIME_LIMIT"] is None, "token CSRF fara expirare")
 A.app.config["WTF_CSRF_ENABLED"]=False
 
 # --- конфигурация ---
-src=open("Autentificare.py",encoding="utf-8").read()
+src=open("app.py",encoding="utf-8").read()+open("config.py",encoding="utf-8").read()
 check("get('FLASK_DEBUG', '0')" in src and "cheie_secreta_123" not in src and "dev-only-change-me" not in src, "debug oprit implicit, fara cheie in cod")
 check(A.app.secret_key and len(A.app.secret_key)>=32, "secret_key puternica")
 print("SECURITATE OK:",ok,"verificari")

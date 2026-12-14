@@ -1,4 +1,7 @@
-"""Логика попыток и времени (без Flask и базы данных). Запуск: py test_incercari.py"""
+"""Логика попыток и времени (без Flask и базы данных). Запуск: py tests/test_incercari.py"""
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # корень проекта
 from datetime import datetime, timedelta
 import incercari as X
 

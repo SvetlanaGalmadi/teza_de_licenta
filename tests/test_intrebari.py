@@ -1,4 +1,7 @@
-"""Запуск: py test_intrebari.py   (проверяет генерацию и проверку ответов без интернета и базы данных)"""
+"""Запуск: py tests/test_intrebari.py   (проверяет генерацию и проверку ответов без интернета и базы данных)"""
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # корень проекта
 import json
 import intrebari as I
 

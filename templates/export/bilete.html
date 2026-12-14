@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Bilete - {{ test.disciplina }}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; line-height: 1.6; color: #333; }
+        h1 { color: #8b5e3c; text-align: center; margin-bottom: 20px; font-size: 28px; border-bottom: 3px solid #d9b382; display: inline-block; width: auto; padding-bottom: 10px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .info { background: #fcf9f5; padding: 15px; border-radius: 10px; margin: 20px 0; border-left: 4px solid #d9b382; }
+        .info p { margin: 5px 0; }
+        h2 { color: #d9b382; border-bottom: 2px solid #d9b382; padding-bottom: 8px; margin-top: 30px; margin-bottom: 15px; }
+        .bilet { background: white; border-radius: 12px; padding: 20px; margin-bottom: 25px; page-break-inside: avoid; border: 1px solid #e0d5c8; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .bilet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #d9b382; }
+        .bilet-header h3 { margin: 0; color: #8b5e3c; font-size: 18px; }
+        .bilet-cod { background: #f0e0d0; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: #8b5e3c; }
+        .intrebari { margin-top: 15px; }
+        .intrebare { margin: 12px 0; padding-left: 20px; }
+        .intrebare-numar { font-weight: bold; color: #d9b382; margin-right: 10px; }
+        .intrebare-text { color: #4a3729; }
+        .footer { text-align: center; margin-top: 50px; padding-top: 20px; font-size: 12px; color: #999; border-top: 1px solid #ecd9c5; }
+        .no-print { text-align: center; margin-bottom: 20px; }
+        .btn { background: #d9b382; color: white; border: none; padding: 10px 25px; border-radius: 30px; cursor: pointer; margin: 0 10px; font-size: 14px; font-weight: bold; }
+        .btn:hover { background: #c49a6c; }
+        @media print { .no-print { display: none; } .bilet { page-break-inside: avoid; } }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="text-align: center; margin-bottom: 20px;">
+        <button class="btn" onclick="window.print()">🖨️ Imprimarea </button>
+        <button class="btn" onclick="window.history.back()">◀ Înapoi</button>
+    </div>
+    <div class="header"><h1>📚 Bilete de examen</h1></div>
+    <div class="info">
+        <p><strong>📖 Disciplina:</strong> {{ test.disciplina }}</p>
+        <p><strong>👥 Grupa:</strong> {{ test.grupa }}</p>
+        <p><strong>🔑 Cod acces:</strong> <code style="background: #f0e0d0; padding: 3px 8px; border-radius: 5px;">{{ test.cod_acces }}</code></p>
+        <p><strong>⏱️ Timp limită:</strong> {{ test.timp_limita }} minute</p>
+        <p><strong>📅 Data generării:</strong> {{ data_generare }}</p>
+    </div>
+    <hr>
+    {% for bilet in test.bilete %}
+    {% set limbi = bilet.limbi %}
+    <div class="bilet">
+        <div class="bilet-header"><h3>🎫 Biletul {{ loop.index }}</h3><span class="bilet-cod">Cod: {{ bilet.cod_acces }}</span></div>
+        <div class="intrebari">
+        {% if bilet.intrebari %}
+            {% for intrebare in bilet.intrebari %}
+            {% set q = nq(intrebare) %}
+            <div class="intrebare"><span class="intrebare-numar">{{ loop.index }}.</span><span class="intrebare-text">{{ q.text }}</span>
+                {% if q.tip == 'adevarat_fals' %}
+                <div style="margin-left:30px;">☐ {{ msg('adevarat', limbi) }} &nbsp;&nbsp; ☐ {{ msg('fals', limbi) }}</div>
+                {% else %}
+                {% for o in q.optiuni %}<div style="margin-left:30px;">{{ 'ABCDEF'[loop.index0] }}) {{ o }}</div>{% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #999; font-style: italic;">Nu există întrebări pentru acest bilet.</p>
+        {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    <div class="footer"><p>Document generat automat de platforma AcademIQ</p><p>© 2024 AcademIQ - Platformă educațională</p></div>
+</body>
+</html>

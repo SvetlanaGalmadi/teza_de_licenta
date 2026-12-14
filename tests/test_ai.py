@@ -1,4 +1,7 @@
-"""Быстрая проверка подключения к ИИ. Запуск: py test_ai.py"""
+"""Быстрая проверка подключения к ИИ. Запуск: py tests/test_ai.py"""
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # корень проекта
 import os
 import requests
 import intrebari as I
