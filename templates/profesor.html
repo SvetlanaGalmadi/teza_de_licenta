@@ -1,3 +1,4 @@
+</html>
 <!DOCTYPE html>
 <html>
 <head>
@@ -123,16 +124,28 @@
             </div>
         </div>
         
+        
         <div class="create-test-section">
             <button class="create-test-button" onclick="location.href='/creaza_test'">
                 <span class="plus-icon">+</span> Crează un test nou
             </button>
+
+            <button class="search-test-button" type="button"
+                onclick="deschideCautare()" title="Caută teste">
+                🔍
+            </button>
         </div>
+
     
         <div class="test-list">
             {% if teste and teste|length > 0 %}
                 {% for test_id, test in teste.items() %}
-                <div class="test-card">
+                
+                <div class="test-card"
+                    data-test-name="{{ test.disciplina }}"
+                     data-test-group="{{ test.grupa }}"
+                    data-test-url="/detalii-test/{{ test_id }}">
+
                     <h3>{{ test.disciplina }}</h3>
                     <div class="test-details">
                         <div class="detail-item">
@@ -171,6 +184,31 @@
         </div>
     </main>
 
+<!-- Fereastra de cautare -->
+<div id="searchModal" class="search-modal">
+    <div class="search-modal-content">
+
+        <button class="search-close" onclick="inchideCautare()"
+                type="button">&times;</button>
+
+        <h2>Căutare teste</h2>
+
+        <div class="search-fields">
+            <input type="text" id="searchTestName"
+                   placeholder="Numele testului...">
+
+            <select id="searchTestGroup">
+                <option value="">Toate grupele</option>
+            </select>
+        </div>
+
+        <div id="searchResults" class="search-results">
+            <p class="search-hint">Introdu numele testului sau alege grupa.</p>
+        </div>
+
+    </div>
+</div>
+
     <!-- Modal confirmare ștergere -->
     <div id="deleteModal" class="modal">
         <div class="modal-content">
@@ -203,6 +241,88 @@
                 inchideModal();
             }
         }
+
+function deschideCautare() {
+    const modal = document.getElementById('searchModal');
+    const groupSelect = document.getElementById('searchTestGroup');
+
+    modal.style.display = 'flex';
+
+    groupSelect.innerHTML = '<option value="">Toate grupele</option>';
+
+    const groups = [...new Set(
+        [...document.querySelectorAll('.test-card')]
+            .map(card => card.dataset.testGroup.trim())
+            .filter(Boolean)
+    )];
+
+    groups.sort().forEach(group => {
+        const option = document.createElement('option');
+        option.value = group;
+        option.textContent = group;
+        groupSelect.appendChild(option);
+    });
+
+    document.getElementById('searchTestName').focus();
+    cautaTeste();
+}
+
+function inchideCautare() {
+    document.getElementById('searchModal').style.display = 'none';
+}
+
+function cautaTeste() {
+    const name = document.getElementById('searchTestName')
+        .value.trim().toLowerCase();
+
+    const group = document.getElementById('searchTestGroup')
+        .value.toLowerCase();
+
+    const results = document.getElementById('searchResults');
+    results.innerHTML = '';
+
+    const cards = [...document.querySelectorAll('.test-card')];
+
+    const found = cards.filter(card => {
+        const testName = card.dataset.testName.toLowerCase();
+        const testGroup = card.dataset.testGroup.toLowerCase();
+
+        return testName.includes(name) &&
+               (!group || testGroup === group);
+    });
+
+    if (found.length === 0) {
+        results.textContent = 'Nu am găsit niciun test.';
+        return;
+    }
+
+    found.forEach(card => {
+        const link = document.createElement('a');
+        link.className = 'search-result-item';
+        link.href = card.dataset.testUrl;
+
+        const title = document.createElement('strong');
+        title.textContent = card.dataset.testName;
+
+        const groupText = document.createElement('span');
+        groupText.textContent = 'Grupa: ' + card.dataset.testGroup;
+
+        link.append(title, groupText);
+        results.appendChild(link);
+    });
+}
+
+document.getElementById('searchTestName')
+    .addEventListener('input', cautaTeste);
+
+document.getElementById('searchTestGroup')
+    .addEventListener('change', cautaTeste);
+
+document.getElementById('searchModal')
+    .addEventListener('click', function(event) {
+        if (event.target === this) inchideCautare();
+    });
+    
     </script>
 </body>
 </html>

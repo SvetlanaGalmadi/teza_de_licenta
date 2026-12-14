@@ -4,7 +4,7 @@ import secrets
 
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'doc', 'docx'}
-MAX_CONTENT_LENGTH = 10 * 1024 * 1024   # 10 МБ
+MAX_CONTENT_LENGTH = 10 * 1024 * 1024   
 
 
 def cheie_secreta():
