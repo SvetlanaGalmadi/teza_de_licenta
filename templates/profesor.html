@@ -1,4 +1,3 @@
-</html>
 <!DOCTYPE html>
 <html>
 <head>
@@ -130,9 +129,14 @@
                 <span class="plus-icon">+</span> Crează un test nou
             </button>
 
-            <button class="search-test-button" type="button"
-                onclick="deschideCautare()" title="Caută teste">
-                🔍
+            <button class="search-test-button" type="button" onclick="deschideCautare()"
+                    title="Caută testele după nume sau grupă">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                </svg>
+                Caută un test
             </button>
         </div>
 
@@ -169,7 +173,7 @@
                         <button class="view-more-button" onclick="location.href='/detalii-test/{{ test_id }}'">
                             Vezi mai multe
                         </button>
-                        <button class="delete-test-btn" onclick="confirmStergere('{{ test_id }}', '{{ test.disciplina }}')">
+                        <button class="delete-test-btn" onclick='confirmStergere({{ test_id|tojson }}, {{ test.disciplina|tojson }})'>
                             <span class="delete-icon">🗑️</span>
                         </button>
                     </div>
@@ -185,13 +189,13 @@
     </main>
 
 <!-- Fereastra de cautare -->
-<div id="searchModal" class="search-modal">
+<div id="searchModal" class="search-modal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
     <div class="search-modal-content">
 
         <button class="search-close" onclick="inchideCautare()"
-                type="button">&times;</button>
+                type="button" aria-label="Închide">&times;</button>
 
-        <h2>Căutare teste</h2>
+        <h2 id="searchTitle">Căutare teste</h2>
 
         <div class="search-fields">
             <input type="text" id="searchTestName"
@@ -317,6 +321,10 @@ document.getElementById('searchTestName')
 
 document.getElementById('searchTestGroup')
     .addEventListener('change', cautaTeste);
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') inchideCautare();   // Esc закрывает окно поиска
+});
 
 document.getElementById('searchModal')
     .addEventListener('click', function(event) {

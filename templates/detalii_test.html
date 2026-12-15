@@ -43,7 +43,7 @@
                 <button class="view-corecte-btn" onclick="location.href='/editeaza-test/{{ test_id }}'">
                     ✏️ Editează întrebările
                 </button>
-                <button class="delete-test-header-btn" onclick="confirmStergere('{{ test_id }}', '{{ test.disciplina }}')">
+                <button class="delete-test-header-btn" onclick='confirmStergere({{ test_id|tojson }}, {{ test.disciplina|tojson }})'>
                     <span class="delete-icon">🗑️</span> Șterge test
                 </button>
             </div>
