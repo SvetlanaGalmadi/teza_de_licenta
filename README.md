@@ -17,7 +17,11 @@ sunt verificate automat. Testele pot fi în română, rusă sau bilingve (RO / R
 ```
 app.py           pornirea aplicației (configurare, CSRF, conectarea modulelor)
 config.py        setări (dosarul uploads, extensii permise, cheia secretă)
-db_config.py     conexiunea la PostgreSQL și crearea tabelelor
+db_config.py     conexiunea la PostgreSQL și crearea tabelelor din schema.sql
+schema.sql       schema bazei de date în forma normală 3 (8 tabele + vederea v_rezultate)
+repo.py          tot codul SQL al aplicației (acces la date)
+migreaza.py      transferul datelor din schema veche (JSONB) în schema nouă
+docs/            diagrama ER (er-diagrama.md / .png / .svg)
 auth.py          autentificare, înregistrare, ieșire
 profesor.py      panoul profesorului: creare, editare, ștergere teste, corectare, statistici
 student.py       panoul studentului: acces la test, trimiterea și vizualizarea răspunsurilor
@@ -29,18 +33,41 @@ templates/       paginile HTML (Jinja)       static/   CSS și imagini
 tests/           testele automate
 ```
 
-## Instalare și pornire
-1. `docker compose up -d` — pornește PostgreSQL.
+## Pornire rapidă cu Docker (recomandat pe alt calculator)
+Este nevoie doar de [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Python nu trebuie instalat).
+1. Copiați `.env.example` în `.env` și completați `AI_API_KEY` (opțional, dar fără cheie generarea întrebărilor este lentă).
+   Tot acolo se pot schimba `TZ` (fusul orar, implicit `Europe/Chisinau`), `APP_PORT` (implicit 5000) și `DB_PORT_HOST` (implicit 5432).
+2. În dosarul proiectului: `docker compose up -d --build`
+3. Deschideți http://localhost:5000 — tabelele se creează automat la prima pornire.
+
+Oprire: `docker compose down` (datele rămân). Ștergerea tuturor datelor: `docker compose down -v`.
+Conturi de test: `docker compose exec app python seed_db.py` (profesor@test.ro / elev@test.ro, parola test1234).
+Transferul unei baze vechi: `docker compose exec app python migreaza.py`.
+
+## Instalare și pornire (fără Docker pentru aplicație)
+1. `docker compose up -d db` — pornește doar PostgreSQL.
 2. `py -m pip install -r requirements.txt`
 3. Copiați `.env.example` în `.env` și completați `AI_API_KEY` (cheie Groq: https://console.groq.com/keys).
-4. `py db_init.py` — creează tabelele (**șterge datele existente!**). Opțional: `py seed_db.py` — conturi de test.
+4. Tabelele se creează automat la prima pornire (`schema.sql`). Opțional: `py seed_db.py` — conturi de test.
+   `py db_init.py --da` recreează schema de la zero (**șterge toate datele!**).
 5. `py app.py` — aplicația pornește la http://127.0.0.1:5000
 
 Setări opționale în `.env`: `AI_BASE_URL`, `AI_MODEL`, `SECRET_KEY`, `FLASK_DEBUG=1` (doar pentru dezvoltare), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
 Fără `AI_API_KEY` se folosește serviciul gratuit Pollinations (limitat la o cerere la 45 de secunde).
 
+## Baza de date
+Schema este în forma normală 3: `users`, `tests`, `tickets`, `questions`, `options`, `attempts`, `answers`,
+`answer_options` și vederea `v_rezultate` (nota finală se calculează, nu se stochează). Diagrama ER și justificarea
+normalizării: [docs/er-diagrama.md](docs/er-diagrama.md).
+
+**Transferul unei baze vechi** (testele salvate înainte, în coloanele JSONB): opriți aplicația și rulați `py migreaza.py`.
+Totul se execută într-o singură tranzacție; tabelele vechi rămân ca `users_vechi` și `tests_vechi` (copie de rezervă),
+iar testele care nu pot fi transferate sunt afișate în raport. Până la transfer aplicația refuză să pornească pe schema veche.
+
 ## Teste
-`py tests/run_all.py` rulează toate testele (nu necesită baza de date și nici internet).
+`py tests/run_all.py` rulează toate testele. Testele marcate „БД" lucrează cu o bază separată `edu_platform_test`
+în PostgreSQL (`docker compose up -d db`; baza se creează automat, baza de lucru `edu_platform` nu este atinsă).
+Fără PostgreSQL aceste teste sunt marcate ca omise. Internetul nu este necesar.
 Verificarea conexiunii la AI: `py tests/test_ai.py`.
 
 ## Securitate

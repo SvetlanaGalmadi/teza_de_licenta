@@ -1,4 +1,5 @@
-version: '3.8'
+# Запуск всего проекта: docker compose up -d --build   ->   http://localhost:5000
+# Только база данных (для запуска приложения через py app.py): docker compose up -d db
 services:
   db:
     image: postgres:15-alpine
@@ -8,8 +9,40 @@ services:
       POSTGRES_PASSWORD: edu_password
       POSTGRES_DB: edu_platform
     ports:
-      - "5432:5432"
+      - "${DB_PORT_HOST:-5432}:5432"   # если порт 5432 занят: DB_PORT_HOST=5433 в .env
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edu_user -d edu_platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    container_name: edu-app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env          # AI_API_KEY, SECRET_KEY и др.; файла может не быть
+        required: false
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: edu_platform
+      DB_USER: edu_user
+      DB_PASSWORD: edu_password
+      # Часовой пояс: даты открытия/закрытия теста вводятся по местному времени.
+      # Другой пояс - строка TZ=... в .env (например TZ=Europe/Bucharest).
+      TZ: ${TZ:-Europe/Chisinau}
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    volumes:
+      - uploads:/app/uploads   # загруженные материалы сохраняются между перезапусками
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  uploads:

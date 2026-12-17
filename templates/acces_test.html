@@ -44,7 +44,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="cod_acces">Cod de acces:</label>
-                    <input type="text" id="cod_acces" name="cod_acces" required 
+                    <input type="text" id="cod_acces" name="cod_acces" required value="{{ cod or '' }}"
                            placeholder="Ex: ABC12345" maxlength="8" 
                            style="text-transform: uppercase; font-size: 1.5em; letter-spacing: 2px; text-align: center;">
                 </div>

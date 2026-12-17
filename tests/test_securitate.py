@@ -7,9 +7,9 @@ Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень
 sys.path.insert(0, Q)
 os.chdir(Q)
 
-from fakedb import DB, Conn
-import db_config
-db_config.get_db_connection = lambda: Conn()
+import baza_test
+from baza_test import sql, id_teste, test as test_db
+baza_test.pregateste()
 import intrebari as I
 
 # ИИ подменён: генерирует по одному вопросу каждого типа и оценивает открытые
@@ -58,32 +58,35 @@ def creeaza(cl, cod):
     return cl.post("/creaza_test",data={"disciplina":"<b>Mate</b>","data_deschidere":"2020-01-01T10:00","data_inchidere":"2099-01-01T10:00","grupa":"G1","cod_acces":cod,"numar_bilete":"1","timp_limita":"30","numar_intrebari":"3","tipuri":["unul","scurt","deschis"],"fisier_teme":(io.BytesIO(txt.encode()),"m.txt")},content_type="multipart/form-data")
 I.apel_ai=lambda p,**k: None   # fallback, nu conteaza continutul
 check(creeaza(profA,"AAA001").status_code==302 and creeaza(profA,"AAA002").status_code==302 and creeaza(profB,"BBB001").status_code==302, "creare teste")
-ids=list(DB["tests"]); check(len(set(ids))==3 and all(len(i)>=21 and i.startswith("test_") for i in ids), f"id-uri aleatoare {ids}")
-check(not any(_re2.fullmatch(r"test_\d{8}_\d{6}", i) for i in ids), "id-urile nu mai sunt dupa timp")
-tidA=[i for i,t in DB["tests"].items() if t["profesor"]=="a@t.ro"][0]
-tidB=[i for i,t in DB["tests"].items() if t["profesor"]=="b@t.ro"][0]
+ids=id_teste(); check(len(set(ids))==3, f"trei teste {ids}")
+tidA=[i for i in ids if test_db(i)["profesor"]=="a@t.ro"][0]
+tidB=[i for i in ids if test_db(i)["profesor"]=="b@t.ro"][0]
 
 # студент отправляет ответ с вредоносным именем (имя берётся из регистрации)
 r=stud.post("/acceseaza-test",data={"cod_acces":"AAA001"}); check(r.status_code==200, "student acceseaza")
-bilet=DB["tests"][tidA]["bilete"][0]
+bilet=test_db(tidA)["bilete"][0]
 stud.post("/trimite-raspunsuri",data={"test_id":tidA,"bilet_id":bilet["id"],"raspuns_0":"x","raspuns_1":"y","raspuns_2":"z"})
-ridA=DB["tests"][tidA]["raspunsuri"][0]["id"]
+ridA=test_db(tidA)["raspunsuri"][0]["id"]
 
 # --- B НЕ видит и не может менять тесты A ---
 for url in (f"/detalii-test/{tidA}",f"/raspunsuri-corecte/{tidA}",f"/test_creat_succes/{tidA}",f"/vezi-document/{tidA}",
             f"/exporta-bilete-pdf/{tidA}",f"/exporta-raspunsuri-pdf/{tidA}",f"/corecteaza-raspuns/{ridA}"):
     r=profB.get(url); check(r.status_code==404, f"B GET {url} -> {r.status_code}")
-before=json.dumps(DB["tests"][tidA]["raspunsuri"],sort_keys=True)
+before=json.dumps(test_db(tidA)["raspunsuri"],sort_keys=True)
 r=profB.post(f"/salveaza-corectare/{ridA}",data={"nota_0":"10","nota_1":"10","nota_2":"10","feedback_general":"hack"}); check(r.status_code in (302,404), "B salveaza corectare")
-check(json.dumps(DB["tests"][tidA]["raspunsuri"],sort_keys=True)==before, "B nu a modificat notele lui A")
-r=profB.post(f"/sterge-test/{tidA}"); check(tidA in DB["tests"], f"B nu a sters testul lui A ({r.status_code})")
+check(json.dumps(test_db(tidA)["raspunsuri"],sort_keys=True)==before, "B nu a modificat notele lui A")
+r=profB.post(f"/sterge-test/{tidA}"); check(tidA in id_teste(), f"B nu a sters testul lui A ({r.status_code})")
+# ID - последовательные числа: подобранный чужой или несуществующий ID не открывает ничего
+for url in ("/detalii-test/999999","/corecteaza-raspuns/999999","/exporta-bilete-pdf/999999","/raspunsuri-corecte/999999"):
+    check(profB.get(url).status_code==404, f"inexistent {url}")
+check(stud.get(f"/detalii-test-student/{tidB}").status_code==403, "student fara incercare: 403")
 # панель и статистика B не содержат тестов A
-check(tidA not in profB.get("/profesor").data.decode() and tidB in profB.get("/profesor").data.decode(), "dashboard B doar testele lui B")
-check(tidA not in profB.get("/statistici-avansate").data.decode(), "statistici B fara testele lui A")
+pB=profB.get("/profesor").data.decode(); check(f"/detalii-test/{tidA}'" not in pB and "AAA001" not in pB and f"/detalii-test/{tidB}'" in pB, "dashboard B doar testele lui B")
+sB=profB.get("/statistici-avansate").data.decode(); check("AAA001" not in sB and "BBB001" in sB, "statistici B fara testele lui A")
 # владелец A по-прежнему всё может
 for url in (f"/detalii-test/{tidA}",f"/raspunsuri-corecte/{tidA}",f"/test_creat_succes/{tidA}",f"/exporta-bilete-pdf/{tidA}",f"/exporta-raspunsuri-pdf/{tidA}",f"/corecteaza-raspuns/{ridA}"):
     check(profA.get(url).status_code==200, f"A GET {url}")
-check(profA.post(f"/salveaza-corectare/{ridA}",data={"nota_0":"8","nota_1":"8","nota_2":"8","feedback_general":"ok"}).status_code==302 and DB["tests"][tidA]["raspunsuri"][0]["nota"]==8.0, "A corecteaza")
+check(profA.post(f"/salveaza-corectare/{ridA}",data={"nota_0":"8","nota_1":"8","nota_2":"8","feedback_general":"ok"}).status_code==302 and test_db(tidA)["raspunsuri"][0]["nota"]==8.0, "A corecteaza")
 # студент и аноним не видят страницу создания теста
 for cl,nume in ((stud,"student"),(anon,"anonim")):
     r=cl.get(f"/test_creat_succes/{tidA}"); check(r.status_code==302, f"{nume} /test_creat_succes -> {r.status_code}")
@@ -95,7 +98,7 @@ check("<script>alert(1)</script>" not in exp and "&lt;script&gt;alert(1)&lt;/scr
 check("<b>Mate</b>" not in exp and "&lt;b&gt;Mate&lt;/b&gt;" in exp, "XSS: disciplina escapata")
 exb=profA.get(f"/exporta-bilete-pdf/{tidA}").data.decode()
 check("<b>Mate</b>" not in exb and "&lt;b&gt;Mate&lt;/b&gt;" in exb, "XSS bilete: disciplina")
-DB["tests"][tidA]["bilete"][0]["intrebari"][0]["text"]="Întrebare <img src=x onerror=alert(2)> de test?"
+sql("UPDATE questions SET text=%s WHERE id=%s",("Întrebare <img src=x onerror=alert(2)> de test?",test_db(tidA)["bilete"][0]["intrebari"][0]["id"]))
 check("<img src=x" not in profA.get(f"/exporta-bilete-pdf/{tidA}").data.decode(), "XSS bilete: text intrebare")
 
 # --- CSRF включён: POST без токена отклоняется ---
@@ -104,7 +107,7 @@ c=A.app.test_client()
 r=c.post("/login",data=dict(email="a@t.ro",parola="parola1",rol="profesor")); check(r.status_code==400, f"login fara token -> {r.status_code}")
 tk=token(c); check(tk, "token in pagina de login")
 r=c.post("/login",data=dict(email="a@t.ro",parola="parola1",rol="profesor",csrf_token=tk)); check(r.status_code==302, f"login cu token -> {r.status_code}")
-r=c.post(f"/sterge-test/{tidA}"); check(r.status_code==400 and tidA in DB["tests"], "stergere fara token respinsa")
+r=c.post(f"/sterge-test/{tidA}"); check(r.status_code==400 and tidA in id_teste(), "stergere fara token respinsa")
 dash=c.get("/profesor").data.decode(); tk2=_re2.search(r'name="csrf_token" value="([^"]+)"',dash)
 check(tk2 is not None, "token in formularul de stergere (profesor)")
 for pag in ("/creaza_test","/acceseaza-test-page"):

@@ -1,10 +1,17 @@
 """Вход, регистрация и выход (Blueprint «auth»)."""
 from flask import Blueprint, flash, redirect, render_template, request, send_from_directory, session, url_for
-from psycopg2.extras import RealDictCursor
-from db_config import get_db_connection
 from werkzeug.security import generate_password_hash, check_password_hash
 
+import repo
+from db_config import cursor_db
+
 bp = Blueprint('auth', __name__)
+
+
+def logat(rol):
+    """Вошёл ли пользователь с данной ролью. Сессии без user_id (созданные до перехода на новую схему)
+    считаются недействительными: пользователь входит заново."""
+    return 'user_id' in session and session.get('rol') == rol
 
 
 @bp.route('/')
@@ -23,26 +30,21 @@ def login():
     parola = request.form['parola'].strip()
     rol = request.form['rol']
 
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute("SELECT * FROM users WHERE email = %s AND rol = %s", (email, rol))
-    user = cur.fetchone()
-
     valid = False
-    if user:
-        stored = user['parola']
-        if stored.startswith(('scrypt:', 'pbkdf2:')):
-            valid = check_password_hash(stored, parola)
-        elif stored == parola:
-            # старый аккаунт с паролем открытым текстом: проверяем и сразу переводим на хеш
-            valid = True
-            cur.execute("UPDATE users SET parola = %s WHERE email = %s",
-                        (generate_password_hash(parola), email))
-            conn.commit()
-    cur.close()
-    conn.close()
+    with cursor_db() as cur:
+        user = repo.user_dupa_email(cur, email)
+        if user and user['rol'] == rol:
+            stored = user['parola']
+            if stored.startswith(('scrypt:', 'pbkdf2:')):
+                valid = check_password_hash(stored, parola)
+            elif stored == parola:
+                # старый аккаунт с паролем открытым текстом: проверяем и сразу переводим на хеш
+                valid = True
+                repo.schimba_parola(cur, user['id'], generate_password_hash(parola))
 
     if valid:
+        session.clear()
+        session['user_id'] = user['id']
         session['email'] = user['email']
         session['rol'] = user['rol']
         session['nume'] = user['nume']
@@ -63,32 +65,24 @@ def register():
     parola = request.form['parola']
     confirm = request.form['confirm_parola']
     rol = request.form['rol']
-    
-    if not all([nume, email, parola, confirm]): 
+
+    if not all([nume, email, parola, confirm]):
         flash('Toate câmpurile sunt obligatorii!', 'error')
-    elif parola != confirm: 
+    elif parola != confirm:
         flash('Parolele nu coincid!', 'error')
-    elif len(parola) < 6: 
+    elif len(parola) < 6:
         flash('Parola trebuie să aibă minim 6 caractere!', 'error')
+    elif rol not in ('profesor', 'student'):
+        flash('Rol necunoscut!', 'error')
     else:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT email FROM users WHERE email = %s", (email,))
-        if cur.fetchone():
-            flash('Acest email este deja înregistrat!', 'error')
-        else:
-            cur.execute(
-                "INSERT INTO users (email, nume, parola, rol) VALUES (%s, %s, %s, %s)",
-                (email, nume, generate_password_hash(parola), rol)
-            )
-            conn.commit()
-            flash('Cont creat cu succes! Te poți autentifica.', 'success')
-            cur.close()
-            conn.close()
-            return redirect(url_for('auth.login_page'))
-        cur.close()
-        conn.close()
-    
+        with cursor_db() as cur:
+            if repo.user_dupa_email(cur, email):
+                flash('Acest email este deja înregistrat!', 'error')
+            else:
+                repo.creeaza_user(cur, email, nume, generate_password_hash(parola), rol)
+                flash('Cont creat cu succes! Te poți autentifica.', 'success')
+                return redirect(url_for('auth.login_page'))
+
     return redirect(url_for('auth.register_page'))
 
 

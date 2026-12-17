@@ -207,11 +207,11 @@
                                 Vezi detalii →
                             </button>
                         {% elif test.status == 'in progres' %}
-                            <button class="view-more-button" onclick="location.href='/continua-test/{{ test.id }}'">
+                            <button class="view-more-button" onclick="location.href='/acceseaza-test-page?cod={{ test.cod_acces|urlencode }}'">
                                 Continuă →
                             </button>
                         {% else %}
-                            <button class="view-more-button" onclick="location.href='/acceseaza-test?cod={{ test.cod_acces }}'">
+                            <button class="view-more-button" onclick="location.href='/acceseaza-test-page?cod={{ test.cod_acces|urlencode }}'">
                                 Începe testul →
                             </button>
                         {% endif %}

@@ -6,9 +6,9 @@ Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень
 sys.path.insert(0, Q)
 os.chdir(Q)
 
-from fakedb import DB, Conn
-import db_config
-db_config.get_db_connection = lambda: Conn()
+import baza_test
+from baza_test import sql, id_teste, test as test_db
+baza_test.pregateste()
 import intrebari as I
 
 # ИИ подменён: генерирует по одному вопросу каждого типа и оценивает открытые
@@ -43,7 +43,7 @@ def check(c,m):
 for cl,em,rol in ((prof,"p@t.ro","profesor"),(stud,"s@t.ro","student")):
     cl.post("/register",data=dict(nume=rol.title(),email=em,parola="parola1",confirm_parola="parola1",rol=rol))
     r=cl.post("/login",data=dict(email=em,parola="parola1",rol=rol)); check(r.status_code==302, f"login {rol}")
-check(DB["users"]["p@t.ro"]["parola"].startswith("scrypt:"), "parola hash")
+check(sql("SELECT parola FROM users WHERE email=%s",("p@t.ro",))[0]["parola"].startswith("scrypt:"), "parola hash")
 check(stud.post("/login",data=dict(email="s@t.ro",parola="gresita",rol="student")).status_code==200, "login gresit")
 
 
@@ -70,7 +70,7 @@ I.apel_ai=ai_ru
 txt_ru=" ".join(f"Предложение {n} объясняет важное понятие из области компьютерных сетей и устройств." for n in range(40))
 r=prof.post("/creaza_test",data={"disciplina":"Rețele","data_deschidere":"2020-01-01T10:00","data_inchidere":"2099-01-01T10:00","grupa":"G1","cod_acces":"BIL001","numar_bilete":"1","timp_limita":"30","numar_intrebari":"5","tipuri":["unul","multiplu","adevarat_fals","scurt","deschis"],"limbi":["ro","ru"],"fisier_teme":(io.BytesIO(txt_ru.encode()),"материал.txt")},content_type="multipart/form-data")
 check(r.status_code==302, f"creaza bilingv {r.status_code} {r.data[:200]}")
-tid=list(DB["tests"])[0]; bilet=DB["tests"][tid]["bilete"][0]
+tid=id_teste()[0]; bilet=test_db(tid)["bilete"][0]
 check(bilet["limbi"]==["ro","ru"] and all(" / " in q["text"] for q in bilet["intrebari"]), "bilet bilingv salvat")
 check("mai întâi rusă, apoi română" in prompturi[0], "limba principala = rusa (fisier rusesc)")
 r=stud.post("/acceseaza-test",data={"cod_acces":"BIL001"}); html=r.data.decode()
@@ -89,7 +89,7 @@ for i,q in enumerate(bilet["intrebari"]):
     elif q["tip"]=="scurt": form[k]="Маршрутизатор"               # по-русски, верно
     else: form[k]="Это устройство соединяет сети."
 r=stud.post("/trimite-raspunsuri",data={**form,**multi}); check(r.status_code==200, f"trimite {r.status_code}")
-rasp=DB["tests"][tid]["raspunsuri"][0]
+rasp=test_db(tid)["raspunsuri"][0]
 fb=rasp["feedback_individual"]
 tipuri=[q["tip"] for q in bilet["intrebari"]]
 check("Incorect" in fb[tipuri.index("unul")] and "Неверно" in fb[tipuri.index("unul")], "feedback bilingv pentru raspuns gresit")
@@ -103,7 +103,7 @@ check(stud.get(f"/detalii-test-student/{tid}").status_code==200, "detalii studen
 
 # одноязычный русский тест и тест без выбора языка
 for limbi,asteptat in ((["ru"],"Выберите один ответ"),([],"Alege un singur răspuns")):
-    DB["tests"].clear()
+    sql("DELETE FROM tests")
     prompturi.clear()
     MODE["v"]="ru" if limbi==["ru"] else "bi"
     I.apel_ai=ai_ru

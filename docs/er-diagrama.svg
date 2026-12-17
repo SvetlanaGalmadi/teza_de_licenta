@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1360 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="er-diagrama-title er-diagrama-desc" id="er-diagrama-root">
+<title id="er-diagrama-title">AcademIQ · модель данных в 3НФ</title>
+<desc id="er-diagrama-desc">ER-диаграмма базы AcademIQ: восемь таблиц (пользователи, тесты, билеты, вопросы, варианты, попытки, ответы и выбранные варианты) и девять связей «один ко многим».</desc>
+<defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #er-diagrama-root { font-family: 'Geist', system-ui, sans-serif; color: #2d3142; }
+      #er-diagrama-root .scroll { overflow-x: auto; }
+      #er-diagrama-root .note { font-family: 'Instrument Serif', 'Noto Serif', serif; font-style: italic; color: #4f5d75; font-size: 1.05rem; margin-top: 1rem; max-width: 72ch; }</style>
+<pattern id="er-diagrama-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#2d3142" fill-opacity="0.10"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect width="100%" height="100%" fill="url(#er-diagrama-dots)" opacity="0.55"/>
+<text x="32" y="44" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.18em">СОДЕРЖАНИЕ ТЕСТА</text>
+<text x="724" y="430" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.18em">ПРОХОЖДЕНИЕ ТЕСТА</text>
+<line x1="256" y1="124" x2="300" y2="124" stroke="#4f5d75" stroke-width="1"/>
+<line x1="524" y1="124" x2="568" y2="124" stroke="#4f5d75" stroke-width="1"/>
+<line x1="792" y1="124" x2="836" y2="124" stroke="#4f5d75" stroke-width="1"/>
+<line x1="1060" y1="124" x2="1104" y2="124" stroke="#4f5d75" stroke-width="1"/>
+<line x1="680" y1="232" x2="680" y2="452" stroke="#4f5d75" stroke-width="1"/>
+<line x1="948" y1="292" x2="948" y2="452" stroke="#4f5d75" stroke-width="1"/>
+<line x1="1216" y1="232" x2="1216" y2="452" stroke="#4f5d75" stroke-width="1"/>
+<line x1="792" y1="516" x2="836" y2="516" stroke="#4f5d75" stroke-width="1"/>
+<line x1="1060" y1="496" x2="1104" y2="496" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 144,232 V 612 Q 144,620 152,620 H 568" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<rect x="262" y="106" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="268" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="278" y="106" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="286" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="530" y="106" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="536" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="546" y="106" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="554" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="798" y="106" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="804" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="814" y="106" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="822" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="1066" y="106" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="1072" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="1082" y="106" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="1090" y="117" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="690" y="239" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="696" y="250" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="690" y="434" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="698" y="445" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="958" y="299" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="964" y="310" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="958" y="434" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="966" y="445" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="1226" y="239" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="1232" y="250" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="1226" y="434" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="1234" y="445" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="798" y="498" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="804" y="509" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="814" y="498" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="822" y="509" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="1066" y="478" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="1072" y="489" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="1082" y="478" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="1090" y="489" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="154" y="239" width="12" height="14" rx="2" fill="#f5f5f5"/><text x="160" y="250" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="546" y="602" width="16" height="14" rx="2" fill="#f5f5f5"/><text x="554" y="613" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="200" y="596" width="120" height="14" rx="2" fill="#f5f5f5"/><text x="260" y="607" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">STUDENT_ID</text>
+<rect x="258" y="88" width="40" height="14" rx="2" fill="#f5f5f5"/><text x="278" y="99" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PROF</text>
+<rect x="32" y="72" width="224" height="160" rx="6" fill="#f5f5f5"/>
+<rect x="32" y="72" width="224" height="160" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="32" y="72" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="32" y="108" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="32" y1="116" x2="256" y2="116" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="48" y="90" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="48" y="108" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">users</text>
+<text x="48" y="138" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="244" y="138" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="48" y="158" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">email</text>
+<text x="244" y="158" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar · UQ</text>
+<text x="48" y="178" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">nume</text>
+<text x="244" y="178" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="48" y="198" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">parola</text>
+<text x="244" y="198" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="48" y="218" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">rol</text>
+<text x="244" y="218" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar · CHECK</text>
+<rect x="300" y="72" width="224" height="300" rx="6" fill="#f5f5f5"/>
+<rect x="300" y="72" width="224" height="300" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="300" y="72" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="300" y="108" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="300" y1="116" x2="524" y2="116" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="316" y="90" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="316" y="108" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">tests</text>
+<text x="316" y="138" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="512" y="138" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="316" y="158" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ profesor_id</text>
+<text x="512" y="158" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="316" y="178" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">disciplina</text>
+<text x="512" y="178" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="316" y="198" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">grupa</text>
+<text x="512" y="198" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="316" y="218" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">cod_acces</text>
+<text x="512" y="218" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar · UQ</text>
+<text x="316" y="238" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">data_deschidere</text>
+<text x="512" y="238" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">timestamp</text>
+<text x="316" y="258" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">data_inchidere</text>
+<text x="512" y="258" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">timestamp</text>
+<text x="316" y="278" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">timp_limita</text>
+<text x="512" y="278" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="316" y="298" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">incercari_max</text>
+<text x="512" y="298" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="316" y="318" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">limbi</text>
+<text x="512" y="318" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="316" y="338" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">fisier_sursa</text>
+<text x="512" y="338" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="316" y="358" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">data_creare</text>
+<text x="512" y="358" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">timestamp</text>
+<rect x="568" y="72" width="224" height="160" rx="6" fill="#f5f5f5"/>
+<rect x="568" y="72" width="224" height="160" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="568" y="72" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="568" y="108" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="568" y1="116" x2="792" y2="116" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="584" y="90" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="584" y="108" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">tickets</text>
+<text x="584" y="138" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="780" y="138" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="158" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ test_id</text>
+<text x="780" y="158" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="178" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">numar</text>
+<text x="780" y="178" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="198" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">cod_acces</text>
+<text x="780" y="198" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar</text>
+<text x="584" y="218" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">avertisment</text>
+<text x="780" y="218" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<rect x="836" y="72" width="224" height="220" rx="6" fill="#f5f5f5"/>
+<rect x="836" y="72" width="224" height="220" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="836" y="72" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="836" y="108" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="836" y1="116" x2="1060" y2="116" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="852" y="90" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="852" y="108" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">questions</text>
+<text x="852" y="138" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="1048" y="138" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="158" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ ticket_id</text>
+<text x="1048" y="158" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="178" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">pozitie</text>
+<text x="1048" y="178" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="198" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">tip</text>
+<text x="1048" y="198" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">varchar · CHECK</text>
+<text x="852" y="218" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">text</text>
+<text x="1048" y="218" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="852" y="238" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">explicatie</text>
+<text x="1048" y="238" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="852" y="258" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">corect_text</text>
+<text x="1048" y="258" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="852" y="278" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">corect_bool</text>
+<text x="1048" y="278" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">bool</text>
+<rect x="1104" y="72" width="224" height="160" rx="6" fill="#f5f5f5"/>
+<rect x="1104" y="72" width="224" height="160" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="1104" y="72" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="1104" y="108" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="1104" y1="116" x2="1328" y2="116" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="1120" y="90" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="1120" y="108" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">options</text>
+<text x="1120" y="138" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="1316" y="138" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="1120" y="158" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ question_id</text>
+<text x="1316" y="158" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="1120" y="178" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">pozitie</text>
+<text x="1316" y="178" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="1120" y="198" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">text</text>
+<text x="1316" y="198" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="1120" y="218" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">este_corecta</text>
+<text x="1316" y="218" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">bool</text>
+<rect x="568" y="452" width="224" height="240" rx="6" fill="#f5f5f5"/>
+<rect x="568" y="452" width="224" height="240" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.04"/>
+<rect x="568" y="452" width="224" height="44" rx="6" fill="#bf4520" fill-opacity="0.10"/>
+<rect x="568" y="488" width="224" height="8" fill="#bf4520" fill-opacity="0.10"/>
+<line x1="568" y1="496" x2="792" y2="496" stroke="#bf4520" stroke-width="1" stroke-opacity="0.40"/>
+<text x="584" y="470" fill="#bf4520" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY · ПОПЫТКА</text>
+<text x="584" y="488" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">attempts</text>
+<text x="584" y="518" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="780" y="518" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="538" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ test_id</text>
+<text x="780" y="538" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="558" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ ticket_id</text>
+<text x="780" y="558" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="578" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ student_id</text>
+<text x="780" y="578" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="598" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">nr</text>
+<text x="780" y="598" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="584" y="618" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">inceput</text>
+<text x="780" y="618" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">timestamp</text>
+<text x="584" y="638" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">trimis_la</text>
+<text x="780" y="638" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">timestamp</text>
+<text x="584" y="658" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">feedback_general</text>
+<text x="780" y="658" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="584" y="678" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">corectat_automat</text>
+<text x="780" y="678" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">bool</text>
+<rect x="836" y="452" width="224" height="220" rx="6" fill="#f5f5f5"/>
+<rect x="836" y="452" width="224" height="220" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="836" y="452" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="836" y="488" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="836" y1="496" x2="1060" y2="496" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="852" y="470" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY</text>
+<text x="852" y="488" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">answers</text>
+<text x="852" y="518" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># id</text>
+<text x="1048" y="518" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="538" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ attempt_id</text>
+<text x="1048" y="538" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="558" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ question_id</text>
+<text x="1048" y="558" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="852" y="578" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">raspuns_text</text>
+<text x="1048" y="578" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="852" y="598" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">raspuns_bool</text>
+<text x="1048" y="598" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">bool</text>
+<text x="852" y="618" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">nota</text>
+<text x="1048" y="618" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">numeric(4,2)</text>
+<text x="852" y="638" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">feedback</text>
+<text x="1048" y="638" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">text</text>
+<text x="852" y="658" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">verificare_manuala</text>
+<text x="1048" y="658" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">bool</text>
+<rect x="1104" y="452" width="224" height="100" rx="6" fill="#f5f5f5"/>
+<rect x="1104" y="452" width="224" height="100" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="1104" y="452" width="224" height="44" rx="6" fill="#2d3142" fill-opacity="0.04"/>
+<rect x="1104" y="488" width="224" height="8" fill="#2d3142" fill-opacity="0.04"/>
+<line x1="1104" y1="496" x2="1328" y2="496" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+<text x="1120" y="470" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ENTITY · СВЯЗЬ M:N</text>
+<text x="1120" y="488" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">answer_options</text>
+<text x="1120" y="518" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># → answer_id</text>
+<text x="1316" y="518" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<text x="1120" y="538" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># → option_id</text>
+<text x="1316" y="538" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="end">int</text>
+<line x1="32" y1="724" x2="1328" y2="724" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+<text x="32" y="742" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="32" y="758" width="20" height="14" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="60" y="769" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">Таблица</text>
+<rect x="160" y="758" width="20" height="14" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.10"/>
+<text x="188" y="769" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">Таблица с 3НФ-компромиссом (test_id → ключ)</text>
+<text x="560" y="769" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace"># PK</text>
+<text x="604" y="769" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">первичный ключ</text>
+<text x="740" y="769" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace">→ FK</text>
+<text x="784" y="769" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">внешний ключ</text>
+<line x1="908" y1="765" x2="932" y2="765" stroke="#4f5d75" stroke-width="1"/>
+<text x="940" y="769" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">связь «один ко многим» (1 — N)</text>
+<text x="32" y="797" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif">UQ — уникальность · CHECK — проверка домена · M:N — связь «многие ко многим» через answer_options</text>
+</svg>

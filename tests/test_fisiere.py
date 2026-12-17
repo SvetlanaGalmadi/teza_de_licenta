@@ -7,9 +7,9 @@ Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень
 sys.path.insert(0, Q)
 os.chdir(Q)
 
-from fakedb import DB, Conn
-import db_config
-db_config.get_db_connection = lambda: Conn()
+import baza_test
+from baza_test import sql, id_teste, test as test_db
+baza_test.pregateste()
 import intrebari as I
 
 # ИИ подменён: генерирует по одному вопросу каждого типа и оценивает открытые
@@ -43,7 +43,7 @@ def check(c,m):
 for cl,em,rol in ((prof,"p@t.ro","profesor"),(stud,"s@t.ro","student")):
     cl.post("/register",data=dict(nume=rol.title(),email=em,parola="parola1",confirm_parola="parola1",rol=rol))
     r=cl.post("/login",data=dict(email=em,parola="parola1",rol=rol)); check(r.status_code==302, f"login {rol}")
-check(DB["users"]["p@t.ro"]["parola"].startswith("scrypt:"), "parola hash")
+check(sql("SELECT parola FROM users WHERE email=%s",("p@t.ro",))[0]["parola"].startswith("scrypt:"), "parola hash")
 check(stud.post("/login",data=dict(email="s@t.ro",parola="gresita",rol="student")).status_code==200, "login gresit")
 
 
@@ -59,7 +59,7 @@ cases={
  "docx scurt": (mk_docx(["Text foarte scurt dar peste cincizeci de caractere ca sa treaca de verificare."]),"测试 файл.docx","2","5"),
 }
 for nume,(f,fn,nb,ni) in cases.items():
-    DB["tests"].clear()
+    sql("DELETE FROM tests")
     r=prof.post("/creaza_test",data={"disciplina":"X","data_deschidere":"2020-01-01T10:00","data_inchidere":"2099-01-01T10:00","grupa":"G","cod_acces":"C1","numar_bilete":nb,"timp_limita":"30","numar_intrebari":ni,"tipuri":["unul","multiplu","adevarat_fals","scurt","deschis"],"fisier_teme":(f,fn)},content_type="multipart/form-data")
     check(r.status_code==302, f"{nume}: {r.status_code} {r.data[:150]}")
 

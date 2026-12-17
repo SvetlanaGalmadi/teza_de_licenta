@@ -8,9 +8,9 @@ Q = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # корень
 sys.path.insert(0, Q)
 os.chdir(Q)
 
-from fakedb import DB, Conn
-import db_config
-db_config.get_db_connection = lambda: Conn()
+import baza_test
+from baza_test import sql, id_teste, test as test_db
+baza_test.pregateste()
 import intrebari as I
 
 # ИИ подменён: генерирует по одному вопросу каждого типа и оценивает открытые
@@ -67,8 +67,10 @@ I.apel_ai=fals_ai
 txt=" ".join(f"Propoziția {n} explică un concept important despre sisteme de calcul și rețele." for n in range(40))
 r=profA.post("/creaza_test",data={"disciplina":"Retele","data_deschidere":"2020-01-01T10:00","data_inchidere":"2099-01-01T10:00","grupa":"G1","cod_acces":"TIME01","numar_bilete":"2","timp_limita":"30","incercari_max":"1","numar_intrebari":"4","tipuri":["unul","multiplu","adevarat_fals","scurt"],"fisier_teme":(io.BytesIO(txt.encode()),"m.txt")},content_type="multipart/form-data")
 check(r.status_code==302, f"creare {r.status_code}")
-tid=list(DB["tests"])[0]; T=DB["tests"][tid]
-check(T["incercari_max"]==1 and T["sesiuni"]=={}, "incercari_max salvat, sesiuni goale")
+tid=id_teste()[0]; T=test_db(tid)
+def ses(email): return sql("SELECT a.id, a.ticket_id AS bilet_id, a.inceput, a.trimis_la IS NOT NULL AS trimis FROM attempts a JOIN users u ON u.id=a.student_id WHERE a.test_id=%s AND u.email=%s ORDER BY a.nr",(tid,email))
+def muta_inceput(inc, secunde): sql("UPDATE attempts SET inceput=%s WHERE id=%s",(datetime.now()-timedelta(seconds=secunde), inc["id"]))
+check(T["incercari_max"]==1 and not sql("SELECT 1 FROM attempts WHERE test_id=%s",(tid,)), "incercari_max salvat, fara incercari")
 def timer(html):
     m=_re.search(r"startTimer\((\d+)\)", html); return int(m.group(1)) if m else None
 def raspunde(cl, bilet, extra=None):
@@ -77,32 +79,32 @@ def raspunde(cl, bilet, extra=None):
         d[f"raspuns_{i}"]="0" if q["tip"] in ("unul",) else ("fals" if q["tip"]=="adevarat_fals" else "ruter")
         if q["tip"]=="multiplu": d[f"raspuns_{i}"]=["0","2"]
     d.update(extra or {}); return cl.post("/trimite-raspunsuri",data=d)
-bilet_dupa_id=lambda bid: next(b for b in DB["tests"][tid]["bilete"] if b["id"]==bid)
+bilet_dupa_id=lambda bid: next(b for b in test_db(tid)["bilete"] if b["id"]==bid)
 
 # ================= ВРЕМЯ И ПОПЫТКИ =================
 # студент, не открывавший тест, не может отправить ответы
-r=raspunde(st1, DB["tests"][tid]["bilete"][0]); check(r.status_code==403 and not DB["tests"][tid]["raspunsuri"], "fara incercare activa -> respins")
+r=raspunde(st1, test_db(tid)["bilete"][0]); check(r.status_code==403 and not test_db(tid)["raspunsuri"], "fara incercare activa -> respins")
 
 h=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(h.status_code==200, "acces")
-inc=DB["tests"][tid]["sesiuni"]["s1@t.ro"]; check(len(inc)==1 and inc[0]["trimis"] is False, "incercare inregistrata")
+inc=ses("s1@t.ro"); check(len(inc)==1 and inc[0]["trimis"] is False, "incercare inregistrata")
 t0=timer(h.data.decode()); check(t0 is not None and 1790<=t0<=1800, f"timer de pe server ~1800s: {t0}")
 bid=inc[0]["bilet_id"]
 
 # повторный вход: тот же билет, без новой попытки, время не сбрасывается
-inc[0]["inceput"]=(datetime.now()-timedelta(seconds=600)).isoformat(timespec="seconds")
+muta_inceput(inc[0], 600)
 h2=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"})
-check(len(DB["tests"][tid]["sesiuni"]["s1@t.ro"])==1 and DB["tests"][tid]["sesiuni"]["s1@t.ro"][0]["bilet_id"]==bid, "reintrare = acelasi bilet")
+check(len(ses("s1@t.ro"))==1 and ses("s1@t.ro")[0]["bilet_id"]==bid, "reintrare = acelasi bilet")
 t1=timer(h2.data.decode()); check(1190<=t1<=1200, f"timpul ramas dupa 10 minute ~1200s: {t1}")
 for _ in range(5):
     st1.post("/acceseaza-test",data={"cod_acces":"TIME01"})
-check(len(DB["tests"][tid]["sesiuni"]["s1@t.ro"])==1, "reintrarile repetate nu consuma incercari si nu schimba biletul")
+check(len(ses("s1@t.ro"))==1, "reintrarile repetate nu consuma incercari si nu schimba biletul")
 
 # подмена билета в форме не работает, повторная отправка отклоняется
-alt=next(b for b in DB["tests"][tid]["bilete"] if b["id"]!=bid)
+alt=next(b for b in test_db(tid)["bilete"] if b["id"]!=bid)
 r=raspunde(st1, bilet_dupa_id(bid), extra={"bilet_id":alt["id"]}); check(r.status_code==200, f"trimitere {r.status_code}")
-rasp=DB["tests"][tid]["raspunsuri"]; check(len(rasp)==1 and rasp[0]["bilet_id"]==bid, "biletul ales de client e ignorat")
-check(DB["tests"][tid]["sesiuni"]["s1@t.ro"][0]["trimis"] is True, "incercare marcata trimisa")
-r=raspunde(st1, bilet_dupa_id(bid)); check(r.status_code==403 and len(DB["tests"][tid]["raspunsuri"])==1, "trimitere dubla respinsa")
+rasp=test_db(tid)["raspunsuri"]; check(len(rasp)==1 and rasp[0]["bilet_id"]==bid, "biletul ales de client e ignorat")
+check(ses("s1@t.ro")[0]["trimis"] is True, "incercare marcata trimisa")
+r=raspunde(st1, bilet_dupa_id(bid)); check(r.status_code==403 and len(test_db(tid)["raspunsuri"])==1, "trimitere dubla respinsa")
 
 # лимит попыток = 1
 r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==403, f"incercari epuizate -> {r.status_code}")
@@ -110,28 +112,27 @@ r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==
 check(st2.post("/acceseaza-test",data={"cod_acces":"TIME01"}).status_code==200, "alt student poate")
 
 # 2 попытки: новая попытка; просроченная отправка отклоняется
-DB["tests"][tid]["incercari_max"]=2
-r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==200 and len(DB["tests"][tid]["sesiuni"]["s1@t.ro"])==2, "a doua incercare")
-sess=DB["tests"][tid]["sesiuni"]["s1@t.ro"]; bid2=sess[1]["bilet_id"]
-sess[1]["inceput"]=(datetime.now()-timedelta(seconds=30*60+121+5)).isoformat(timespec="seconds")
-r=raspunde(st1, bilet_dupa_id(bid2)); check(r.status_code==403 and len(DB["tests"][tid]["raspunsuri"])==1, f"trimitere dupa expirare respinsa ({r.status_code})")
+sql("UPDATE tests SET incercari_max=2 WHERE id=%s",(tid,))
+r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==200 and len(ses("s1@t.ro"))==2, "a doua incercare")
+sess=ses("s1@t.ro"); bid2=sess[1]["bilet_id"]
+muta_inceput(sess[1], 30*60+121+5)
+r=raspunde(st1, bilet_dupa_id(bid2)); check(r.status_code==403 and len(test_db(tid)["raspunsuri"])==1, f"trimitere dupa expirare respinsa ({r.status_code})")
 r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==403, "incercarea expirata nefolosita consuma o incercare")
 
 # в пределах запаса (2 минуты) ответы принимаются
-DB["tests"][tid]["incercari_max"]=3
+sql("UPDATE tests SET incercari_max=3 WHERE id=%s",(tid,))
 r=st1.post("/acceseaza-test",data={"cod_acces":"TIME01"}); check(r.status_code==200, "a treia incercare")
-sess=DB["tests"][tid]["sesiuni"]["s1@t.ro"]; bid3=sess[2]["bilet_id"]
-sess[2]["inceput"]=(datetime.now()-timedelta(seconds=30*60+60)).isoformat(timespec="seconds")
-r=raspunde(st1, bilet_dupa_id(bid3)); check(r.status_code==200 and len(DB["tests"][tid]["raspunsuri"])==2, "in limita de gratie se accepta")
+sess=ses("s1@t.ro"); bid3=sess[2]["bilet_id"]
+muta_inceput(sess[2], 30*60+60)
+r=raspunde(st1, bilet_dupa_id(bid3)); check(r.status_code==200 and len(test_db(tid)["raspunsuri"])==2, "in limita de gratie se accepta")
 
 # старые тесты (без новых колонок) работают: 1 попытка, 60 минут
-DB["tests"]["vechi"]={**copy.deepcopy(DB["tests"][tid]),"id":"vechi","cod_acces":"OLD001","raspunsuri":[]}
-DB["tests"]["vechi"].pop("sesiuni"); DB["tests"]["vechi"].pop("incercari_max"); DB["tests"]["vechi"]["timp_limita"]=None
+baza_test.creeaza_test_vechi("a@t.ro","OLD001",["Ce este un procesor?"])
 h=st2.post("/acceseaza-test",data={"cod_acces":"OLD001"}); check(h.status_code==200 and 3590<=timer(h.data.decode())<=3600, "test vechi: 60 min implicit")
 
 # ================= РЕДАКТИРОВАНИЕ ВОПРОСОВ =================
 profA.post("/creaza_test",data={"disciplina":"Retele2","data_deschidere":"2020-01-01T10:00","data_inchidere":"2099-01-01T10:00","grupa":"G1","cod_acces":"EDIT01","numar_bilete":"2","timp_limita":"30","incercari_max":"1","numar_intrebari":"4","tipuri":["unul","multiplu","adevarat_fals","scurt"],"fisier_teme":(io.BytesIO(txt.encode()),"m2.txt")},content_type="multipart/form-data")
-eid=[i for i,t in DB["tests"].items() if t["cod_acces"] if t.get("disciplina")=="Retele2"][0]
+eid=[i for i in id_teste() if test_db(i)["disciplina"]=="Retele2"][0]
 def formular(bilete, **mod):
     f={}
     for b,bl in enumerate(bilete):
@@ -147,7 +148,8 @@ def formular(bilete, **mod):
         if v is None: f.pop(k,None)
         else: f[k]=v
     return f
-orig=copy.deepcopy(DB["tests"][eid]["bilete"])
+def fara_id(bl): return [{**b,"intrebari":[{k:v for k,v in q.items() if k!="id"} for q in b["intrebari"]]} for b in bl]
+orig=copy.deepcopy(test_db(eid)["bilete"])
 tipuri_b0=[q["tip"] for q in orig[0]["intrebari"]]; iu=tipuri_b0.index("unul"); im=tipuri_b0.index("multiplu")
 
 r=profA.get(f"/editeaza-test/{eid}"); check(r.status_code==200 and f"b0_q{iu}_text" in r.data.decode(), "pagina de editare")
@@ -155,24 +157,24 @@ r=profA.get(f"/editeaza-test/{eid}"); check(r.status_code==200 and f"b0_q{iu}_te
 opt_inainte=orig[0]["intrebari"][iu]["optiuni"]
 r=profA.post(f"/editeaza-test/{eid}",data=formular(orig,**{f"b0_q{iu}_text":"Întrebare corectată de profesor pentru test?",f"b0_q{iu}_corect":"3",f"b0_q{iu}_explicatie":"Explicație nouă"}))
 check(r.status_code==302, f"salvare editare {r.status_code}")
-nou=DB["tests"][eid]["bilete"][0]["intrebari"][iu]
+nou=test_db(eid)["bilete"][0]["intrebari"][iu]
 check(nou["text"].startswith("Întrebare corectată") and nou["corect"]==3 and nou["optiuni"]==opt_inainte and nou["explicatie"]=="Explicație nouă", "editare aplicata fara amestecarea variantelor")
-check(DB["tests"][eid]["bilete"][1]==orig[1], "celelalte bilete neschimbate")
+check(fara_id(test_db(eid)["bilete"])[1]==fara_id(orig)[1], "celelalte bilete neschimbate")
 # изменённый вопрос проверяется по новому ответу
-q_nou=DB["tests"][eid]["bilete"][0]["intrebari"][iu]
+q_nou=test_db(eid)["bilete"][0]["intrebari"][iu]
 check(I.evalueaza(q_nou,"3")["nota"]==10 and I.evalueaza(q_nou,"1")["nota"]==0, "evaluarea foloseste raspunsul corectat")
 
 # некорректные правки отклоняются, данные не меняются
-inainte=copy.deepcopy(DB["tests"][eid]["bilete"])
-r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_corect":None})); check(r.status_code==200 and "întrebarea" in r.data.decode() and DB["tests"][eid]["bilete"]==inainte, "unul fara raspuns corect -> eroare")
-r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{im}_corect":["1"]})); check(r.status_code==200 and DB["tests"][eid]["bilete"]==inainte, "multiplu cu 1 raspuns -> eroare")
-r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_opt1":""})); check(r.status_code==200 and DB["tests"][eid]["bilete"]==inainte, "varianta goala -> eroare")
-r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_text":"scurt"})); check(r.status_code==200 and DB["tests"][eid]["bilete"]==inainte, "text prea scurt -> eroare")
+inainte=copy.deepcopy(test_db(eid)["bilete"])
+r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_corect":None})); check(r.status_code==200 and "întrebarea" in r.data.decode() and test_db(eid)["bilete"]==inainte, "unul fara raspuns corect -> eroare")
+r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{im}_corect":["1"]})); check(r.status_code==200 and test_db(eid)["bilete"]==inainte, "multiplu cu 1 raspuns -> eroare")
+r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_opt1":""})); check(r.status_code==200 and test_db(eid)["bilete"]==inainte, "varianta goala -> eroare")
+r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b0_q{iu}_text":"scurt"})); check(r.status_code==200 and test_db(eid)["bilete"]==inainte, "text prea scurt -> eroare")
 # удаление вопроса; нельзя удалить все вопросы билета
-r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b1_q0_sterge":"1"})); check(r.status_code==302 and len(DB["tests"][eid]["bilete"][1]["intrebari"])==len(inainte[1]["intrebari"])-1, "intrebare stearsa")
-cur_b=copy.deepcopy(DB["tests"][eid]["bilete"])
+r=profA.post(f"/editeaza-test/{eid}",data=formular(inainte,**{f"b1_q0_sterge":"1"})); check(r.status_code==302 and len(test_db(eid)["bilete"][1]["intrebari"])==len(inainte[1]["intrebari"])-1, "intrebare stearsa")
+cur_b=copy.deepcopy(test_db(eid)["bilete"])
 toate={f"b1_q{i}_sterge":"1" for i in range(len(cur_b[1]["intrebari"]))}
-r=profA.post(f"/editeaza-test/{eid}",data=formular(cur_b,**toate)); check(r.status_code==200 and "cel puțin o întrebare" in r.data.decode() and DB["tests"][eid]["bilete"]==cur_b, "nu se pot sterge toate intrebarile")
+r=profA.post(f"/editeaza-test/{eid}",data=formular(cur_b,**toate)); check(r.status_code==200 and "cel puțin o întrebare" in r.data.decode() and test_db(eid)["bilete"]==cur_b, "nu se pot sterge toate intrebarile")
 
 # чужой преподаватель и студент
 check(profB.get(f"/editeaza-test/{eid}").status_code==404 and profB.post(f"/editeaza-test/{eid}",data=formular(cur_b)).status_code==404, "alt profesor: 404")
@@ -180,8 +182,8 @@ check(st1.get(f"/editeaza-test/{eid}").status_code==302 and anon.get(f"/editeaza
 # после начала тестирования - только чтение
 st2.post("/acceseaza-test",data={"cod_acces":"EDIT01"})
 r=profA.get(f"/editeaza-test/{eid}"); check(r.status_code==200 and "nu mai poate fi modificat" in r.data.decode() and "Salvează" not in r.data.decode(), "editare blocata dupa start")
-snap=copy.deepcopy(DB["tests"][eid]["bilete"])
-r=profA.post(f"/editeaza-test/{eid}",data=formular(snap,**{f"b0_q0_text":"Încercare de modificare după început?"})); check(r.status_code==403 and DB["tests"][eid]["bilete"]==snap, "POST blocat dupa start")
+snap=copy.deepcopy(test_db(eid)["bilete"])
+r=profA.post(f"/editeaza-test/{eid}",data=formular(snap,**{f"b0_q0_text":"Încercare de modificare după început?"})); check(r.status_code==403 and test_db(eid)["bilete"]==snap, "POST blocat dupa start")
 # ссылки на редактирование на страницах преподавателя
 check(f"/editeaza-test/{eid}" in profA.get(f"/raspunsuri-corecte/{eid}").data.decode() and f"/editeaza-test/{eid}" in profA.get(f"/detalii-test/{eid}").data.decode(), "linkuri catre editare")
 print("SESIUNI+EDITARE OK:",ok,"verificari")
